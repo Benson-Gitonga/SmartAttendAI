@@ -12,7 +12,7 @@ import { features } from '../../lib/features';
 import { showToast } from '../../lib/toast';
 import ConfirmDialog from '../ConfirmDialog';
 import Drawer from './Drawer';
-import { SearchIcon } from '../icons';
+import { SearchIcon, UsersIcon, CalendarIcon } from '../icons';
 
 const classLabel = (c) => [c.grade, c.stream].filter(Boolean).join(' ') || 'Class';
 const KENYAN_PHONE = /^(\+254|0)[17]\d{8}$/;
@@ -222,7 +222,7 @@ export default function AdminStudents({ onPrintCards }) {
 }
 
 /** Add a student, or edit one: details, class (moving), a new card, removing. */
-function StudentDrawer({ student, classes, defaultClassId, onClose, onSaved, onPrintCard }) {
+export function StudentDrawer({ student, classes, defaultClassId, onClose, onSaved, onPrintCard }) {
   const isNew = !student;
   const [form, setForm] = useState(() => ({
     fullName: student?.fullName ?? '',
@@ -384,8 +384,9 @@ function StudentDrawer({ student, classes, defaultClassId, onClose, onSaved, onP
 }
 
 /** Import a class list from a CSV file (Excel: File > Save As > CSV). */
-function ImportDialog({ classes, defaultClassId, onClose, onImported }) {
-  const [classGroupId, setClassGroupId] = useState(defaultClassId ?? '');
+/** Import a class list. `fixedClass` (from the Classes page) imports into that class, with no class picker. */
+export function ImportDialog({ classes, defaultClassId, fixedClass = null, onClose, onImported }) {
+  const [classGroupId, setClassGroupId] = useState(fixedClass?.classGroupId ?? defaultClassId ?? '');
   const [parsed, setParsed] = useState(null); // { fileName, students, problems }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -407,7 +408,7 @@ function ImportDialog({ classes, defaultClassId, onClose, onImported }) {
     setError(null);
     try {
       const created = await importStudents(classGroupId, parsed.students);
-      onImported(created, classes.find((c) => c.classGroupId === classGroupId));
+      onImported(created, fixedClass ?? classes.find((c) => c.classGroupId === classGroupId));
     } catch (err) {
       setError(err.message ?? 'Could not import the students');
       setBusy(false);
@@ -418,7 +419,8 @@ function ImportDialog({ classes, defaultClassId, onClose, onImported }) {
   return (
     <ConfirmDialog
       tone="primary"
-      title="Import students from a CSV file"
+      Icon={UsersIcon}
+      title={fixedClass ? `Import students into ${classLabel(fixedClass)}` : 'Import students from a CSV file'}
       body="One student per row. The first row must be headings: Name, and optionally Admission No, Guardian Phone and Guardian Email. Nothing is saved if any row has a problem."
       confirmLabel={parsed?.students.length ? `Add ${parsed.students.length} student${parsed.students.length === 1 ? '' : 's'}` : 'Add students'}
       confirmDisabled={!classGroupId || !parsed || parsed.students.length === 0 || parsed.problems.length > 0}
@@ -427,12 +429,14 @@ function ImportDialog({ classes, defaultClassId, onClose, onImported }) {
       onCancel={onClose}
       onConfirm={save}
     >
-      <div className="sa-field">
-        <label className="sa-field__label" htmlFor="imp-class">Class</label>
-        <select id="imp-class" className="sa-field__input sa-field__input--line" value={classGroupId} onChange={(e) => setClassGroupId(e.target.value)} disabled={busy}>
-          {classes.map((c) => <option key={c.classGroupId} value={c.classGroupId}>{classLabel(c)}</option>)}
-        </select>
-      </div>
+      {!fixedClass && (
+        <div className="sa-field">
+          <label className="sa-field__label" htmlFor="imp-class">Class</label>
+          <select id="imp-class" className="sa-field__input sa-field__input--line" value={classGroupId} onChange={(e) => setClassGroupId(e.target.value)} disabled={busy}>
+            {classes.map((c) => <option key={c.classGroupId} value={c.classGroupId}>{classLabel(c)}</option>)}
+          </select>
+        </div>
+      )}
       <div className="sa-field">
         <label className="sa-field__label" htmlFor="imp-file">CSV file</label>
         <input id="imp-file" type="file" accept=".csv,text/csv" onChange={(e) => readFile(e.target.files?.[0])} disabled={busy} />
@@ -464,8 +468,8 @@ const downloadHref = (csv) => `data:text/csv;charset=utf-8,${encodeURIComponent(
  * so the risk flags have history to work with. Students not yet in the
  * school are enrolled into the chosen class. Days already marked are kept.
  */
-function AttendanceImportDialog({ classes, defaultClassId, onClose, onImported }) {
-  const [classGroupId, setClassGroupId] = useState(defaultClassId ?? '');
+export function AttendanceImportDialog({ classes, defaultClassId, fixedClass = null, onClose, onImported }) {
+  const [classGroupId, setClassGroupId] = useState(fixedClass?.classGroupId ?? defaultClassId ?? '');
   const [parsed, setParsed] = useState(null); // { fileName, rows, problems, students }
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(null);
@@ -507,6 +511,7 @@ function AttendanceImportDialog({ classes, defaultClassId, onClose, onImported }
   return (
     <ConfirmDialog
       tone="primary"
+      Icon={CalendarIcon}
       title="Import past attendance"
       body="For demos and testing: loads earlier registers from a CSV so the risk flags have history to work with. One row per student per day, with Admission No, Name, Date and Status (present or absent), and optionally an Absence Reason. Students not in the school yet are added to this class. Days already marked are kept as they are."
       confirmLabel={progress ? `Saving ${progress.done} of ${progress.total}…` : count ? `Add ${count} row${count === 1 ? '' : 's'}` : 'Add attendance'}
@@ -516,12 +521,14 @@ function AttendanceImportDialog({ classes, defaultClassId, onClose, onImported }
       onCancel={onClose}
       onConfirm={save}
     >
-      <div className="sa-field">
-        <label className="sa-field__label" htmlFor="att-class">Class</label>
-        <select id="att-class" className="sa-field__input sa-field__input--line" value={classGroupId} onChange={(e) => setClassGroupId(e.target.value)} disabled={busy}>
-          {classes.map((c) => <option key={c.classGroupId} value={c.classGroupId}>{classLabel(c)}</option>)}
-        </select>
-      </div>
+      {!fixedClass && (
+        <div className="sa-field">
+          <label className="sa-field__label" htmlFor="att-class">Class</label>
+          <select id="att-class" className="sa-field__input sa-field__input--line" value={classGroupId} onChange={(e) => setClassGroupId(e.target.value)} disabled={busy}>
+            {classes.map((c) => <option key={c.classGroupId} value={c.classGroupId}>{classLabel(c)}</option>)}
+          </select>
+        </div>
+      )}
       <div className="sa-field">
         <label className="sa-field__label" htmlFor="att-file">CSV file</label>
         <input id="att-file" type="file" accept=".csv,text/csv" onChange={(e) => readFile(e.target.files?.[0])} disabled={busy} />

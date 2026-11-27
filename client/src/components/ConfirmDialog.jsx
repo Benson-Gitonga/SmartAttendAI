@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { AlertTriangleIcon } from './icons';
 import { useBackToClose } from '../hooks/useBackToClose';
 
@@ -7,6 +8,7 @@ import { useBackToClose } from '../hooks/useBackToClose';
  * Escape and a click outside cancel (unless it is busy saving). `tone` colours
  * the icon and the confirm button: 'danger' (red), 'success' (green) or
  * 'primary' (blue). Extra fields, such as a reason box, go in `children`.
+ * Rendered on <body>, so it sits centred on top of any page or dialog that opened it.
  */
 export default function ConfirmDialog({
   title,
@@ -37,7 +39,7 @@ export default function ConfirmDialog({
     return () => window.removeEventListener('keydown', onKey);
   }, [busy, onCancel, children]);
 
-  return (
+  return createPortal(
     <div className="sa-dialog-backdrop" onClick={busy ? undefined : onCancel} role="presentation">
       <form
         className="sa-dialog"
@@ -48,6 +50,7 @@ export default function ConfirmDialog({
         onClick={(e) => e.stopPropagation()}
         onSubmit={(e) => {
           e.preventDefault();
+          e.stopPropagation(); // React bubbles through the portal to any form that opened it
           if (!busy && !confirmDisabled) onConfirm();
         }}
       >
@@ -69,6 +72,7 @@ export default function ConfirmDialog({
           </button>
         </div>
       </form>
-    </div>
+    </div>,
+    document.body,
   );
 }

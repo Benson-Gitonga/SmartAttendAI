@@ -1936,8 +1936,28 @@ div.followup-badge {
 .ad-reason--on { border-color: var(--indigo-600); background: var(--indigo-tint); }
 .ad-reason input { accent-color: var(--indigo-600); }
 .ad-dialog-row { margin-bottom: 12px; }
-.ad-dialog-note { margin: 4px 0 0; font-size: 13px; color: var(--ink-muted); }
-.ad-dialog-note__danger { color: var(--danger-ink); }
+/* Classes: table and the create/edit drawer */
+.ad-classes td { vertical-align: middle; }
+.ad-classes__teacher { width: 100%; max-width: 220px; height: 32px; }
+.ad-classes__teacher.is-empty { color: var(--warn-ink); border-color: var(--warn-line); }
+.ad-classes .sys-btn--ghost { display: inline-flex; align-items: center; gap: 4px; }
+.ad-changes {
+  list-style: none; margin: 4px 0 20px; padding: 0;
+  border: 1px solid var(--line); border-radius: 8px; overflow: hidden; text-align: left;
+}
+.ad-changes li {
+  display: grid; grid-template-columns: 110px minmax(0, auto) auto minmax(0, 1fr); align-items: center; gap: 8px;
+  padding: 9px 12px; font-size: 13px; border-top: 1px solid var(--line-soft);
+}
+.ad-changes li:first-child { border-top: 0; }
+.ad-changes__label { color: var(--ink-muted); }
+.ad-changes__from { color: var(--ink-soft); text-decoration: line-through; text-decoration-color: var(--ink-muted); overflow-wrap: anywhere; }
+.ad-changes b { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.ad-changes svg { color: var(--ink-muted); }
+@media (max-width: 480px) {
+  .ad-changes li { grid-template-columns: minmax(0, auto) auto minmax(0, 1fr); }
+  .ad-changes__label { grid-column: 1 / -1; font-size: 12px; }
+}
 .sa-field__input--line { min-height: 44px; resize: none; }
 
 /* Teachers */
@@ -2896,7 +2916,7 @@ div.followup-badge {
 /* ================================================= system admin console === */
 /* Plain admin-console look: dark top bar, underline tabs, one dense table,
    a details panel on the right. Neutral greys, one blue, small radii. */
-.sys, .ad, .ad-console, .idsheet, .camscan, .sys-school-modal {
+.sys, .ad, .ad-console, .idsheet, .camscan, .sys-school-modal, .sys-drawer, .sys-drawer-backdrop, .sys-formdialog-backdrop, .sa-dialog-backdrop {
   --sys-bg: var(--canvas);
   --sys-line: var(--line);
   --sys-line-strong: var(--line-strong);
@@ -3239,7 +3259,7 @@ select.pub-input { padding-right: 8px; }
 }
 
 /* ============================== admin console pages (school admin) === */
-.ad-console { font-family: var(--font); font-size: 14px; color: var(--sys-ink); }
+.ad-console, .sys-drawer, .sys-formdialog { font-family: var(--font); font-size: 14px; color: var(--sys-ink); }
 .ad-console .sys-pagehead { align-items: flex-start; }
 .sys-pagehead__actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .sys-toolbar__left, .sys-toolbar__right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -3458,7 +3478,8 @@ body {
 .sheet, .sys-drawer, .sa-dialog, .savebar { background: var(--glass-strong); }
 .sheet, .sys-drawer, .sa-dialog { box-shadow: var(--shadow-lg); }
 .sheet .card, .sheet .panel { background: none; border: 0; box-shadow: none; }
-.sheet, .sys-drawer, .sa-dialog, .savebar { -webkit-backdrop-filter: blur(16px) saturate(150%); backdrop-filter: blur(16px) saturate(150%); }
+/* Not on .sys-drawer: a blur makes it the box that its "are you sure?" dialog is fixed to. */
+.sheet, .sa-dialog, .savebar { -webkit-backdrop-filter: blur(16px) saturate(150%); backdrop-filter: blur(16px) saturate(150%); }
 .pub-card { padding: 32px 30px 26px; }
 
 /* thin light edge along the top of glass panels */
@@ -4465,3 +4486,136 @@ html { background: transparent; }
 .stat-card { padding: 16px 18px; }
 .stat-card__value { font-size: 26px; font-weight: 700; }
 .stat-card__label { font-size: 12.5px; }
+
+/* Classes on a phone: name and buttons on one line, the teacher picker under them. */
+.ad-classes__count-m { display: none; }
+@media (max-width: 640px) {
+  .ad-classes thead, .ad-classes td.sys-num { display: none; }
+  .ad-classes__count-m { display: inline; }
+  .sys-table.ad-classes tbody tr {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 12px;
+    padding: 14px 16px; border-bottom: 1px solid var(--line-soft);
+  }
+  .sys-table.ad-classes tbody tr:last-child { border-bottom: 0; }
+  .sys-table.ad-classes td {
+    display: block; width: auto; margin: 0; padding: 0; border: 0; order: initial;
+    font-size: inherit; color: inherit; background: none;
+  }
+  .sys-table.ad-classes td[data-label]::before, .sys-table.ad-classes td::before { content: none; display: none; }
+  .sys-table.ad-classes td.sys-num { display: none; }
+  .sys-table.ad-classes .sys-table__sub { font-weight: 400; }
+  .sys-table.ad-classes td[data-label="Class"] { grid-column: 1; grid-row: 1; }
+  .sys-table.ad-classes td.sys-table__actions { grid-column: 2; grid-row: 1; display: flex; gap: 2px; }
+  .sys-table.ad-classes td[data-label="Class teacher"] { grid-column: 1 / -1; grid-row: 2; }
+  .ad-classes__teacher { max-width: none; height: 38px; }
+  .sys-table.ad-classes td:has(.sys-table__empty), .sys-table.ad-classes .sys-table__empty { grid-column: 1 / -1; }
+}
+
+/* ---------- form dialog: adding or editing one record (class, student) */
+.sys-formdialog-backdrop {
+  position: fixed; inset: 0; z-index: 50;
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px 16px;
+  background: rgba(17, 24, 39, 0.45);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  animation: sa-fade 0.15s ease-out;
+}
+.sys-formdialog {
+  display: flex; flex-direction: column;
+  width: 100%; max-height: min(calc(100vh - 48px), 760px);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.22);
+  outline: none;
+  animation: sys-formdialog-in 0.18s ease-out;
+}
+.sys-formdialog--md { max-width: 520px; }
+.sys-formdialog--lg { max-width: 640px; }
+@keyframes sys-formdialog-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+.sys-formdialog__head { display: flex; align-items: flex-start; gap: 12px; padding: 20px 24px 16px; }
+.sys-formdialog__titles { flex: 1; min-width: 0; }
+.sys-formdialog__title { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -0.01em; color: var(--ink); }
+.sys-formdialog__sub { margin: 4px 0 0; font-size: 13px; color: var(--ink-muted); }
+.sys-formdialog__close {
+  flex: none; width: 32px; height: 32px; margin: -4px -6px 0 0; border-radius: 8px;
+  border: 0; background: none; color: var(--ink-muted); font-size: 22px; line-height: 1; cursor: pointer;
+}
+.sys-formdialog__close:hover:not(:disabled) { background: var(--surface-2); color: var(--ink); }
+.sys-formdialog__body { flex: 1; overflow-y: auto; padding: 4px 24px 20px; }
+.sys-formdialog__body .sys-banner { margin: 0 0 16px; }
+.sys-formdialog__body form { margin: 0; }
+.sys-formdialog__foot {
+  display: flex; align-items: center; gap: 8px;
+  padding: 14px 24px; border-top: 1px solid var(--line-soft);
+  background: var(--surface-2); border-radius: 0 0 14px 14px;
+}
+.sys-formdialog__foot-start { margin-right: auto; }
+.sys-formdialog__foot-end { display: flex; gap: 8px; margin-left: auto; }
+.sys-btn--danger-text { padding-left: 8px; padding-right: 8px; background: none; border-color: transparent; color: var(--danger-ink); }
+.sys-btn--danger-text:hover:not(:disabled) { background: var(--danger-bg); }
+@media (prefers-reduced-motion: reduce) {
+  .sys-formdialog, .sys-formdialog-backdrop { animation: none; }
+}
+@media (max-width: 480px) {
+  .sys-formdialog-backdrop { padding: 16px 12px; }
+  .sys-formdialog__head { padding: 18px 18px 12px; }
+  .sys-formdialog__body { padding: 4px 18px 18px; }
+  .sys-formdialog__foot { padding: 12px 18px; flex-wrap: wrap; }
+}
+
+/* class form: the name (form + stream + preview) as one group, then year and teacher */
+.ad-classform__name {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 12px;
+  padding: 16px 16px 4px; margin-bottom: 16px;
+  background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: 10px;
+}
+.ad-classform__name .sys-field { margin-bottom: 12px; }
+.ad-classform__preview {
+  grid-column: 1 / -1; display: flex; align-items: baseline; gap: 8px;
+  padding: 10px 0 12px; border-top: 1px dashed var(--line);
+  font-size: 13px; color: var(--ink-muted);
+}
+.ad-classform__preview b { font-size: 15px; font-weight: 650; color: var(--ink); }
+.ad-classform__row { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 0 12px; }
+.ad-classform__row .sys-field { margin-bottom: 0; }
+@media (max-width: 480px) {
+  .ad-classform__name, .ad-classform__row { grid-template-columns: 1fr; }
+  .ad-classform__row .sys-field + .sys-field { margin-top: 14px; }
+}
+
+/* delete a class: what happens to its students */
+.ad-choice { display: grid; gap: 8px; margin: 0 0 20px; padding: 0; border: 0; text-align: left; }
+.ad-choice__opt { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: var(--surface); }
+.ad-choice__opt.is-on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.ad-choice__opt--danger.is-on { border-color: var(--danger); box-shadow: 0 0 0 1px var(--danger); }
+.ad-choice__opt.is-off { opacity: 0.6; }
+.ad-choice__head { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.ad-choice__head input { margin-top: 3px; accent-color: var(--accent); }
+.ad-choice__opt--danger .ad-choice__head input { accent-color: var(--danger); }
+.ad-choice__head b { display: block; font-size: 14px; font-weight: 600; color: var(--ink); }
+.ad-choice__head small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--ink-muted); }
+.ad-choice__extra { margin: 10px 0 0 24px; width: calc(100% - 24px); }
+.ad-choice__type-label { display: block; margin-bottom: 6px; font-size: 12.5px; color: var(--ink-soft); }
+
+/* "Add students to a class": a short list of ways to do it */
+.ad-pick { display: grid; gap: 10px; }
+.ad-pick__opt {
+  display: flex; align-items: center; gap: 14px; width: 100%;
+  padding: 14px 16px; text-align: left; font: inherit; color: inherit; cursor: pointer;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  transition: border-color 0.15s, background 0.15s;
+}
+.ad-pick__opt:hover { border-color: var(--accent); background: var(--accent-bg); }
+.ad-pick__opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ad-pick__icon {
+  flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px;
+  background: var(--accent-bg); color: var(--accent-ink);
+}
+.ad-pick__text { flex: 1; min-width: 0; }
+.ad-pick__text b { display: block; font-size: 14px; font-weight: 600; color: var(--ink); }
+.ad-pick__text span { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.45; color: var(--ink-muted); }
+.ad-pick__go { flex: none; color: var(--ink-muted); }
+.ad-pick__opt:hover .ad-pick__go { color: var(--accent-ink); }
+
+/* links inside notes (e.g. "Download a template") */
+.sys-note a { color: var(--accent-ink); font-weight: 600; text-decoration: none; }
+.sys-note a:hover { text-decoration: underline; }

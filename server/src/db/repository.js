@@ -966,21 +966,52 @@ export function updateClassGroup(db, classGroupId, patch, { actor = null } = {})
 }
 
 /**
- * Delete a class set up by mistake. Only a class that has never had a student
- * can go: students (and their attendance) would cascade away with it, so a
- * class in use must be emptied by moving its students first.
- * Returns false when the class doesn't exist; throws ClassInputError when it has students.
+ * Delete a class. A class with students needs to be told what happens to them
+ * (students come with their attendance, cards and follow-ups):
+ *   students: 'move'   -> they move to `moveTo`, another class of the school,
+ *                         with all their history;
+ *   students: 'delete' -> they are deleted too, with all their history.
+ * Without either, a class with students is refused (ClassInputError).
+ *
+ * @returns {null | {moved: number, deleted: number}} null when the class doesn't exist
  */
-export function deleteClassGroup(db, classGroupId, { actor = null } = {}) {
+export function deleteClassGroup(db, classGroupId, { students = null, moveTo = null, actor = null } = {}) {
   const cls = getClassGroup(db, classGroupId);
-  if (!cls) return false;
-  const { n } = db.prepare('SELECT COUNT(*) AS n FROM students WHERE class_group_id = ?').get(classGroupId);
-  if (n > 0) {
-    throw new ClassInputError('this class has students: move them to another class before deleting it');
+  if (!cls) return null;
+  const ids = db.prepare('SELECT student_id AS id FROM students WHERE class_group_id = ?').all(classGroupId).map((r) => r.id);
+
+  if (ids.length > 0 && students !== 'move' && students !== 'delete') {
+    throw new ClassInputError('this class has students: choose to move them to another class or delete them too');
   }
-  db.prepare('DELETE FROM class_groups WHERE class_group_id = ?').run(classGroupId);
-  logAudit(db, { action: 'class.deleted', actorId: actor, recordId: classGroupId, detail: { grade: cls.grade, stream: cls.stream } });
-  return true;
+  let target = null;
+  if (ids.length > 0 && students === 'move') {
+    target = moveTo ? getClassGroup(db, moveTo) : null;
+    if (!target || target.schoolId !== cls.schoolId || target.classGroupId === classGroupId) {
+      throw new ClassInputError('choose another class in this school to move the students to');
+    }
+  }
+
+  let moved = 0;
+  let deleted = 0;
+  db.transaction(() => {
+    if (ids.length > 0 && students === 'move') {
+      moved = db.prepare('UPDATE students SET class_group_id = ? WHERE class_group_id = ?').run(target.classGroupId, classGroupId).changes;
+    } else if (ids.length > 0) {
+      // Corrections aren't tied to students by a foreign key, so clear them by hand;
+      // cards, attendance and follow-ups go with the student rows.
+      const forStudents = db.prepare('DELETE FROM attendance_overrides WHERE student_id = ?');
+      for (const id of ids) forStudents.run(id);
+      deleted = db.prepare('DELETE FROM students WHERE class_group_id = ?').run(classGroupId).changes;
+    }
+    db.prepare('DELETE FROM class_groups WHERE class_group_id = ?').run(classGroupId);
+    logAudit(db, {
+      action: 'class.deleted',
+      actorId: actor,
+      recordId: classGroupId,
+      detail: { grade: cls.grade, stream: cls.stream, moved, deleted, moveTo: target?.classGroupId ?? null },
+    });
+  })();
+  return { moved, deleted };
 }
 
 /**

@@ -76,10 +76,10 @@ export default function AdminApp() {
   let body;
   let detail = null;
   if (route.classId) {
-    body = <AdminClassPage key={route.classId} classGroupId={route.classId} onTitle={rememberClassTitle} />;
+    body = <AdminClassPage key={route.classId} classGroupId={route.classId} onTitle={rememberClassTitle} onPrintCards={(students, title) => setCardSheet({ students, title })} />;
     detail = classTitle[route.classId] ?? 'Class';
   } else if (tab === 'classes') {
-    body = <AdminClasses onOpenClass={openClass} />;
+    body = <AdminClasses onOpenClass={openClass} onPrintCards={(students, title) => setCardSheet({ students, title })} />;
   } else if (tab === 'students') {
     body = <AdminStudents onPrintCards={(students, title) => setCardSheet({ students, title })} />;
   } else if (tab === 'scan') {

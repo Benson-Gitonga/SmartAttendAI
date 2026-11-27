@@ -121,12 +121,14 @@ export function createAdminRouter({ db, userAuth, emails }) {
     }
   });
 
-  // Remove a class made by mistake; refused (409) once it has students.
+  // Delete a class. One with students needs ?students=move&moveTo=<class>
+  // or ?students=delete; without, it is refused (409).
   router.delete('/classes/:id', (req, res) => {
     if (!ownsClass(req)) return notMine(res, 'class');
+    const students = ['move', 'delete'].includes(req.query.students) ? req.query.students : null;
+    const moveTo = typeof req.query.moveTo === 'string' ? req.query.moveTo : null;
     try {
-      deleteClassGroup(db, req.params.id, { actor: req.user.email });
-      res.status(204).end();
+      res.json(deleteClassGroup(db, req.params.id, { students, moveTo, actor: req.user.email }));
     } catch (err) {
       if (err instanceof ClassInputError) return res.status(409).json({ error: err.message });
       throw err;

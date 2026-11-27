@@ -14,6 +14,12 @@ jest.mock('../../services/adminService', () => ({
   createClass: jest.fn(),
   updateClass: jest.fn(),
   deleteClass: jest.fn(),
+  enrolStudent: jest.fn(),
+  importStudents: jest.fn(),
+  importAttendance: jest.fn(),
+  getStudents: jest.fn(),
+  updateStudent: jest.fn(),
+  reissueCard: jest.fn(),
   getClassRegister: jest.fn(),
   saveClassRegister: jest.fn(),
   inviteTeacher: jest.fn(),
@@ -89,55 +95,142 @@ describe('AdminClasses', () => {
     expect(api.updateClass).toHaveBeenCalledWith('class-4b', { teacherUserId: 'user-wanjiku' });
   });
 
-  it('creates a class with its teacher', async () => {
+  it('creates a class with its teacher, in a dialog box', async () => {
     const user = userEvent.setup();
     api.getSchoolClasses.mockResolvedValue(classes);
     api.createClass.mockResolvedValue({ classGroupId: 'class-new', grade: 'Form 1', stream: 'North' });
     render(<AdminClasses onOpenClass={jest.fn()} />);
-    await user.click(await screen.findByRole('button', { name: '+ New class' }));
+    await user.click(await screen.findByRole('button', { name: 'New class' }));
 
-    const dialog = screen.getByRole('dialog');
-    await user.type(within(dialog).getByLabelText(/Stream/), 'North');
-    await user.selectOptions(within(dialog).getByLabelText('Class teacher'), 'user-wanjiku');
-    await user.click(within(dialog).getByRole('button', { name: 'Create class' }));
+    const box = screen.getByRole('dialog', { name: 'New class' });
+    await user.type(within(box).getByLabelText(/Stream/), 'North');
+    expect(box).toHaveTextContent('Shows asForm 1 North');
+    await user.selectOptions(within(box).getByLabelText('Class teacher'), 'user-wanjiku');
+    await user.click(within(box).getByRole('button', { name: 'Create class' }));
 
     expect(api.createClass).toHaveBeenCalledWith('school-1', {
       grade: 'Form 1', stream: 'North', teacherUserId: 'user-wanjiku', academicYear: new Date().getFullYear(),
     });
   });
 
-  it('fixes a class made with the wrong form and stream, sending only what changed', async () => {
+  it('fixes a class made with the wrong form and stream, but only after "are you sure?"', async () => {
     const user = userEvent.setup();
     api.getSchoolClasses.mockResolvedValue(classes);
     api.updateClass.mockResolvedValue({ ...classes[0], grade: 'Form 2', stream: 'East' });
     render(<AdminClasses onOpenClass={jest.fn()} />);
     await user.click(await screen.findByRole('button', { name: 'Edit Form 3 B' }));
 
-    const dialog = screen.getByRole('dialog');
-    await user.clear(within(dialog).getByLabelText('Form / grade'));
-    await user.type(within(dialog).getByLabelText('Form / grade'), 'Form 2');
-    await user.clear(within(dialog).getByLabelText(/Stream/));
-    await user.type(within(dialog).getByLabelText(/Stream/), 'East');
-    // A class with students can't be deleted from here.
-    expect(within(dialog).queryByRole('button', { name: 'Delete this class' })).not.toBeInTheDocument();
-    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    const box = screen.getByRole('dialog', { name: 'Edit Form 3 B' });
+    expect(within(box).getByRole('button', { name: 'Save changes' })).toBeDisabled(); // nothing changed yet
+    await user.selectOptions(within(box).getByLabelText('Form'), 'Form 2');
+    await user.clear(within(box).getByLabelText(/Stream/));
+    await user.type(within(box).getByLabelText(/Stream/), 'East');
+    await user.click(within(box).getByRole('button', { name: 'Save changes' }));
+
+    const confirm = screen.getByRole('dialog', { name: 'Save changes to Form 3 B?' });
+    expect(confirm).toHaveTextContent('FormForm 3Form 2');
+    expect(confirm).toHaveTextContent('StreamBEast');
+    expect(api.updateClass).not.toHaveBeenCalled();
+    await user.click(within(confirm).getByRole('button', { name: 'Yes, save changes' }));
 
     expect(api.updateClass).toHaveBeenCalledWith('class-3b', { grade: 'Form 2', stream: 'East' });
+  });
+
+  it('Cancel on "are you sure?" keeps the edits and saves nothing', async () => {
+    const user = userEvent.setup();
+    api.getSchoolClasses.mockResolvedValue(classes);
+    render(<AdminClasses onOpenClass={jest.fn()} />);
+    await user.click(await screen.findByRole('button', { name: 'Edit Form 3 B' }));
+    const box = screen.getByRole('dialog', { name: 'Edit Form 3 B' });
+    await user.clear(within(box).getByLabelText(/Stream/));
+    await user.type(within(box).getByLabelText(/Stream/), 'West');
+    await user.click(within(box).getByRole('button', { name: 'Save changes' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Save changes to Form 3 B?' })).getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.queryByRole('dialog', { name: 'Save changes to Form 3 B?' })).not.toBeInTheDocument();
+    expect(within(box).getByLabelText(/Stream/)).toHaveValue('West');
+    expect(api.updateClass).not.toHaveBeenCalled();
   });
 
   it('deletes an empty class after asking', async () => {
     const user = userEvent.setup();
     api.getSchoolClasses.mockResolvedValue(classes);
-    api.deleteClass.mockResolvedValue({});
+    api.deleteClass.mockResolvedValue({ moved: 0, deleted: 0 });
     render(<AdminClasses onOpenClass={jest.fn()} />);
     await user.click(await screen.findByRole('button', { name: 'Edit Form 4 B' }));
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete this class' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Edit Form 4 B' })).getByRole('button', { name: 'Delete class' }));
 
-    const confirm = screen.getByRole('dialog');
-    expect(confirm).toHaveTextContent('Are you sure you want to delete Form 4 B?');
+    const confirm = screen.getByRole('dialog', { name: 'Delete Form 4 B?' });
     expect(api.deleteClass).not.toHaveBeenCalled();
-    await user.click(within(confirm).getByRole('button', { name: 'Yes, delete' }));
+    await user.click(within(confirm).getByRole('button', { name: 'Yes, delete class' }));
     expect(api.deleteClass).toHaveBeenCalledWith('class-4b');
+  });
+
+  it('deleting a class with students moves them to another class by default', async () => {
+    const user = userEvent.setup();
+    api.getSchoolClasses.mockResolvedValue(classes);
+    api.deleteClass.mockResolvedValue({ moved: 10, deleted: 0 });
+    render(<AdminClasses onOpenClass={jest.fn()} />);
+    await user.click(await screen.findByRole('button', { name: 'Edit Form 3 B' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Edit Form 3 B' })).getByRole('button', { name: 'Delete class' }));
+
+    const confirm = screen.getByRole('dialog', { name: 'Delete Form 3 B?' });
+    expect(confirm).toHaveTextContent('It has 10 students');
+    expect(within(confirm).getByLabelText('Move the students to')).toHaveValue('class-4b');
+    await user.click(within(confirm).getByRole('button', { name: 'Move students and delete' }));
+    expect(api.deleteClass).toHaveBeenCalledWith('class-3b', { students: 'move', moveTo: 'class-4b' });
+  });
+
+  it('imports a CSV class list straight into a class', async () => {
+    const user = userEvent.setup();
+    api.getSchoolClasses.mockResolvedValue(classes);
+    api.importStudents.mockResolvedValue([{ studentId: 'stu-a' }, { studentId: 'stu-b' }]);
+    render(<AdminClasses onOpenClass={jest.fn()} />);
+    await user.click(await screen.findByRole('button', { name: 'Add students to Form 4 B' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Add students to Form 4 B' })).getByRole('button', { name: /Import a class list/ }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Import students into Form 4 B' });
+    expect(within(dialog).queryByLabelText('Class')).not.toBeInTheDocument(); // the class is fixed
+    const file = new File(['Name,Admission No\nAmina Hassan,4B/001\nBrenda Wanjiru,4B/002\n'], 'form4b.csv', { type: 'text/csv' });
+    await user.upload(within(dialog).getByLabelText('CSV file'), file);
+    await user.click(await within(dialog).findByRole('button', { name: 'Add 2 students' }));
+    expect(api.importStudents).toHaveBeenCalledWith('class-4b', [
+      { fullName: 'Amina Hassan', admissionNo: '4B/001' },
+      { fullName: 'Brenda Wanjiru', admissionNo: '4B/002' },
+    ]);
+  });
+
+  it('adds one student to a class, with the class already chosen', async () => {
+    const user = userEvent.setup();
+    api.getSchoolClasses.mockResolvedValue(classes);
+    api.enrolStudent.mockResolvedValue({ studentId: 'stu-9', fullName: 'Cynthia Achieng', className: 'Form 4 B', cardUid: 'F03A1A21' });
+    render(<AdminClasses onOpenClass={jest.fn()} />);
+    await user.click(await screen.findByRole('button', { name: 'Add students to Form 4 B' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Add students to Form 4 B' })).getByRole('button', { name: /Add one student/ }));
+
+    const box = screen.getByRole('dialog', { name: 'Add student' });
+    expect(within(box).getByLabelText('Class')).toHaveValue('class-4b');
+    await user.type(within(box).getByLabelText('Full name'), 'Cynthia Achieng');
+    await user.click(within(box).getByRole('button', { name: 'Add student' }));
+    expect(api.enrolStudent).toHaveBeenCalledWith('class-4b', expect.objectContaining({ fullName: 'Cynthia Achieng' }));
+  });
+
+  it('deleting the students too needs the class name typed in', async () => {
+    const user = userEvent.setup();
+    api.getSchoolClasses.mockResolvedValue(classes);
+    api.deleteClass.mockResolvedValue({ moved: 0, deleted: 10 });
+    render(<AdminClasses onOpenClass={jest.fn()} />);
+    await user.click(await screen.findByRole('button', { name: 'Edit Form 3 B' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Edit Form 3 B' })).getByRole('button', { name: 'Delete class' }));
+
+    const confirm = screen.getByRole('dialog', { name: 'Delete Form 3 B?' });
+    await user.click(within(confirm).getByLabelText(/Delete the students too/));
+    const go = within(confirm).getByRole('button', { name: 'Delete class and students' });
+    expect(go).toBeDisabled();
+    await user.type(within(confirm).getByLabelText(/to confirm/), 'Form 3 B');
+    expect(go).toBeEnabled();
+    await user.click(go);
+    expect(api.deleteClass).toHaveBeenCalledWith('class-3b', { students: 'delete' });
   });
 });
 
@@ -151,6 +244,16 @@ describe('AdminClassPage, taking or correcting a register', () => {
       { studentId: 'stu-3', fullName: 'Chebet Rono', admissionNo: '3B/003', mark: null, override: null },
     ],
     ...overrides,
+  });
+
+  it('has an Add students button that imports straight into this class', async () => {
+    const user = userEvent.setup();
+    api.getClassRegister.mockResolvedValue(register());
+    render(<AdminClassPage classGroupId="class-3b" onTitle={jest.fn()} />);
+    await user.click(await screen.findByRole('button', { name: 'Add students' }));
+    const choose = screen.getByRole('dialog', { name: 'Add students to Form 3 B' });
+    await user.click(within(choose).getByRole('button', { name: /Import a class list/ }));
+    expect(screen.getByRole('dialog', { name: 'Import students into Form 3 B' })).toBeInTheDocument();
   });
 
   it('marks students and saves with a reason', async () => {

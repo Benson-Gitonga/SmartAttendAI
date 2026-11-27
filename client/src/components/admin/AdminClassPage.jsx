@@ -8,6 +8,7 @@ import ConfirmDialog from '../ConfirmDialog';
 import Avatar from '../Avatar';
 import { SearchIcon, UserIcon, RosterIcon, CheckCircleIcon } from '../icons';
 import { readAdminDate, writeAdminDate } from './adminDate';
+import AddStudents from './AddStudents';
 
 const STATUSES = [
   { id: 'present', label: 'Present', short: 'P' },
@@ -40,10 +41,11 @@ function markSource(student, adminEmail) {
  * which the admin can take (teacher away) or correct. Every change asks for a
  * reason and is logged against the admin.
  */
-export default function AdminClassPage({ classGroupId, onTitle }) {
+export default function AdminClassPage({ classGroupId, onTitle, onPrintCards }) {
   const { user } = useAuth();
   const schoolId = user?.schoolId;
   const [date, setDate] = useState(readAdminDate);
+  const [adding, setAdding] = useState(null); // 'choose' | 'one' | 'csv' | 'attendance'
   const [data, setData] = useState(null);
   const [teachers, setTeachers] = useState([]);
   const [error, setError] = useState(null);
@@ -125,6 +127,7 @@ export default function AdminClassPage({ classGroupId, onTitle }) {
           </p>
         </div>
         <div className="page-head__actions">
+          <button type="button" className="sys-btn sys-btn--primary" onClick={() => setAdding('choose')}>Add students</button>
           <label className="ad-teacher-pick">
             <UserIcon size={15} />
             <select value={data.class.teacherUserId ?? ''} onChange={(e) => changeTeacher(e.target.value)} aria-label="Class teacher">
@@ -138,6 +141,18 @@ export default function AdminClassPage({ classGroupId, onTitle }) {
           </label>
         </div>
       </div>
+
+      {adding && (
+        <AddStudents
+          cls={data.class}
+          step={adding}
+          studentCount={data.students.length}
+          onStep={setAdding}
+          onClose={() => setAdding(null)}
+          onDone={load}
+          onPrintCards={onPrintCards}
+        />
+      )}
 
       <div className="ad-register-summary">
         <span className="ad-chip ad-chip--present">{counts.present} present</span>

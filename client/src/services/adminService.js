@@ -65,9 +65,16 @@ export function updateClass(classGroupId, patch) {
   return request(klass(classGroupId), { method: 'PATCH', body: patch });
 }
 
-/** Delete a class made by mistake. The server refuses (409) once it has students. */
-export function deleteClass(classGroupId) {
-  return request(klass(classGroupId), { method: 'DELETE' });
+/**
+ * Delete a class. One with students needs `students`: 'move' (to `moveTo`,
+ * another class) or 'delete' (the students go too); otherwise the server refuses (409).
+ */
+export function deleteClass(classGroupId, { students, moveTo } = {}) {
+  const q = new URLSearchParams();
+  if (students) q.set('students', students);
+  if (moveTo) q.set('moveTo', moveTo);
+  const qs = q.toString();
+  return request(`${klass(classGroupId)}${qs ? `?${qs}` : ''}`, { method: 'DELETE' });
 }
 
 export async function getTeachers(schoolId) {

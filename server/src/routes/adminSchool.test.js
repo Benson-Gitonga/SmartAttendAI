@@ -112,15 +112,43 @@ describe('classes and teachers', () => {
     assert.equal(cls.stream, 'East');
   });
 
-  test('delete an empty class, but not one with students', async () => {
+  test('delete an empty class straight away', async () => {
     db.prepare(`INSERT INTO class_groups (class_group_id, school_id, grade, academic_year) VALUES ('class-oops', 'school-1', 'Form 9', 2026)`).run();
-    assert.equal((await send('DELETE', '/api/admin/classes/class-oops', admin)).status, 204);
+    assert.equal((await send('DELETE', '/api/admin/classes/class-oops', admin)).status, 200);
     assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM class_groups WHERE class_group_id = 'class-oops'`).get().n, 0);
+  });
 
+  test('a class with students needs to be told what happens to them', async () => {
     const res = await send('DELETE', '/api/admin/classes/class-3a', admin);
     assert.equal(res.status, 409);
-    assert.match((await res.json()).error, /students/);
     assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM students WHERE class_group_id = 'class-3a'`).get().n, 3);
+  });
+
+  test('deleting a class can move its students, with their attendance, to another class', async () => {
+    recordAttendance(db, { studentId: 'stu-1', date: TODAY, status: 'present', captureMethod: 'manual' });
+    const res = await send('DELETE', '/api/admin/classes/class-3a?students=move&moveTo=class-4b', admin);
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { moved: 3, deleted: 0 });
+    assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM students WHERE class_group_id = 'class-4b'`).get().n, 4);
+    assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM attendance_events WHERE student_id = 'stu-1'`).get().n, 1);
+    assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM class_groups WHERE class_group_id = 'class-3a'`).get().n, 0);
+  });
+
+  test('moving needs another class of the same school', async () => {
+    db.prepare(`INSERT INTO class_groups (class_group_id, school_id, grade, academic_year) VALUES ('class-x', 'school-2', 'Form 1', 2026)`).run();
+    assert.equal((await send('DELETE', '/api/admin/classes/class-3a?students=move&moveTo=class-x', admin)).status, 409);
+    assert.equal((await send('DELETE', '/api/admin/classes/class-3a?students=move&moveTo=class-3a', admin)).status, 409);
+    assert.equal((await send('DELETE', '/api/admin/classes/class-3a?students=move', admin)).status, 409);
+    assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM students WHERE class_group_id = 'class-3a'`).get().n, 3);
+  });
+
+  test('deleting a class can delete its students and their history too', async () => {
+    recordAttendance(db, { studentId: 'stu-1', date: TODAY, status: 'present', captureMethod: 'manual' });
+    const res = await send('DELETE', '/api/admin/classes/class-3a?students=delete', admin);
+    assert.deepEqual(await res.json(), { moved: 0, deleted: 3 });
+    assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM students WHERE student_id IN ('stu-1', 'stu-2', 'stu-3')`).get().n, 0);
+    assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM attendance_events WHERE student_id = 'stu-1'`).get().n, 0);
+    assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM students WHERE student_id = 'stu-4'`).get().n, 1, 'other classes untouched');
   });
 
   test('lists teachers with the classes they teach', async () => {

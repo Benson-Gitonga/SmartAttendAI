@@ -47,7 +47,7 @@ describe('AdminStudents', () => {
     render(<AdminStudents onPrintCards={jest.fn()} />);
     await screen.findByText('Amina Hassan');
     await user.click(screen.getByRole('button', { name: 'Add student' }));
-    const panel = screen.getByRole('complementary', { name: 'Add student' });
+    const panel = screen.getByRole('dialog', { name: 'Add student' });
     await user.type(within(panel).getByLabelText('Full name'), 'Cynthia Achieng');
     await user.selectOptions(within(panel).getByLabelText('Class'), 'class-2');
     await user.type(within(panel).getByLabelText(/Guardian phone/), '0733 445 566');
@@ -60,7 +60,7 @@ describe('AdminStudents', () => {
     render(<AdminStudents onPrintCards={jest.fn()} />);
     await screen.findByText('Amina Hassan');
     await user.click(screen.getByRole('button', { name: 'Add student' }));
-    const panel = screen.getByRole('complementary', { name: 'Add student' });
+    const panel = screen.getByRole('dialog', { name: 'Add student' });
     await user.type(within(panel).getByLabelText('Full name'), 'Cynthia Achieng');
     await user.type(within(panel).getByLabelText(/Guardian phone/), '123');
     await user.click(within(panel).getByRole('button', { name: 'Add student' }));
@@ -73,7 +73,7 @@ describe('AdminStudents', () => {
     api.updateStudent.mockResolvedValue({ ...AMINA, classGroupId: 'class-2', className: 'Form 2' });
     render(<AdminStudents onPrintCards={jest.fn()} />);
     await user.click(await screen.findByRole('button', { name: 'Amina Hassan' }));
-    const panel = screen.getByRole('complementary', { name: 'Amina Hassan' });
+    const panel = screen.getByRole('dialog', { name: 'Amina Hassan' });
     await user.selectOptions(within(panel).getByLabelText('Class'), 'class-2');
     expect(within(panel).getByText(/Saving moves the student/)).toBeInTheDocument();
     await user.click(within(panel).getByRole('button', { name: 'Save changes' }));
@@ -86,7 +86,7 @@ describe('AdminStudents', () => {
     render(<AdminStudents onPrintCards={jest.fn()} />);
     await user.click(await screen.findByRole('button', { name: 'Amina Hassan' }));
     await user.click(screen.getByRole('button', { name: 'Remove student' }));
-    const dialog = screen.getByRole('dialog');
+    const dialog = screen.getByRole('dialog', { name: 'Remove Amina Hassan?' });
     expect(dialog).toHaveTextContent('Remove Amina Hassan?');
     expect(api.updateStudent).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
