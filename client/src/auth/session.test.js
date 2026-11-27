@@ -1,6 +1,6 @@
 import { db } from '../db/database';
 import {
-  signIn, refreshSession, registerSchool, loadStoredSession, authHeaders, isSessionValid, SESSION_KEY,
+  signIn, signOut, refreshSession, registerSchool, loadStoredSession, authHeaders, isSessionValid, SESSION_KEY,
 } from './session';
 
 const reply = (status, body = {}) => jest.fn().mockResolvedValue({
@@ -16,6 +16,7 @@ const SERVER_REPLY = {
 
 beforeEach(async () => {
   await db.authState.clear();
+  sessionStorage.clear();
 });
 
 describe('signIn', () => {
@@ -102,5 +103,51 @@ describe('refreshSession', () => {
     expect((await refreshSession({ fetchImpl })).status).toBe('skipped');
     expect(fetchImpl).not.toHaveBeenCalled();
     expect((await refreshSession({ fetchImpl, force: true })).status).toBe('signed_out');
+  });
+});
+
+describe('one sign-in per tab', () => {
+  const TEACHER_REPLY = {
+    ...SERVER_REPLY,
+    token: 'teacher.token',
+    user: { ...SERVER_REPLY.user, userId: 'user-2', email: 'otieno@kisumuday.ac.ke', fullName: 'Ms. Otieno', role: 'teacher' },
+  };
+  // Another tab: its own sessionStorage, the same IndexedDB.
+  const inAnotherTab = async (fn) => {
+    const mine = { ...sessionStorage };
+    sessionStorage.clear();
+    try {
+      return await fn();
+    } finally {
+      sessionStorage.clear();
+      Object.entries(mine).forEach(([k, v]) => sessionStorage.setItem(k, v));
+    }
+  };
+
+  it('keeps this tab signed in as the admin when another tab signs in as a teacher', async () => {
+    await signIn('g.achieng@kisumuday.ac.ke', 'pw', { fetchImpl: reply(200, SERVER_REPLY) });
+    await inAnotherTab(() => signIn('otieno@kisumuday.ac.ke', 'pw', { fetchImpl: reply(200, TEACHER_REPLY) }));
+
+    expect((await loadStoredSession()).username).toBe('g.achieng@kisumuday.ac.ke');
+    expect(await authHeaders()).toEqual({ Authorization: 'Bearer signed.token' });
+    // A brand-new tab starts from the latest sign-in.
+    expect((await inAnotherTab(loadStoredSession)).username).toBe('otieno@kisumuday.ac.ke');
+  });
+
+  it('signing out one tab leaves the other signed in', async () => {
+    await signIn('g.achieng@kisumuday.ac.ke', 'pw', { fetchImpl: reply(200, SERVER_REPLY) });
+    await inAnotherTab(async () => {
+      await signIn('otieno@kisumuday.ac.ke', 'pw', { fetchImpl: reply(200, TEACHER_REPLY) });
+      await signOut();
+      expect(await loadStoredSession()).toBeNull();
+    });
+    expect((await loadStoredSession()).username).toBe('g.achieng@kisumuday.ac.ke');
+  });
+
+  it('a tab that signed out stays signed out when reloaded', async () => {
+    await signIn('g.achieng@kisumuday.ac.ke', 'pw', { fetchImpl: reply(200, SERVER_REPLY) });
+    await inAnotherTab(() => signIn('otieno@kisumuday.ac.ke', 'pw', { fetchImpl: reply(200, TEACHER_REPLY) }));
+    await signOut();
+    expect(await loadStoredSession()).toBeNull();
   });
 });

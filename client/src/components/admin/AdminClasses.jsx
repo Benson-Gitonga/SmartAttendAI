@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useLiveRefresh } from '../../lib/liveUpdates';
 import { useAuth } from '../../auth/AuthContext';
-import { getSchoolClasses, getTeachers, createClass, updateClass } from '../../services/adminService';
+import { getSchoolClasses, getTeachers, createClass, updateClass, deleteClass } from '../../services/adminService';
 import { showToast } from '../../lib/toast';
 import ConfirmDialog from '../ConfirmDialog';
 import { ArrowRightIcon, BuildingIcon, UserIcon } from '../icons';
@@ -16,6 +17,8 @@ export default function AdminClasses({ onOpenClass }) {
   const [teachers, setTeachers] = useState([]);
   const [error, setError] = useState(null);
   const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState(null); // the class being fixed
+  const [deleting, setDeleting] = useState(null); // the class about to be deleted
   const [savingId, setSavingId] = useState(null);
 
   const load = useCallback(async () => {
@@ -31,6 +34,8 @@ export default function AdminClasses({ onOpenClass }) {
   }, [schoolId]);
 
   useEffect(() => { load(); }, [load]);
+  // Another tab saved something, or this tab was opened again: show the latest.
+  useLiveRefresh(load);
 
   async function assign(cls, teacherUserId) {
     setSavingId(cls.classGroupId);
@@ -92,6 +97,9 @@ export default function AdminClasses({ onOpenClass }) {
                   {teachers.map((t) => <option key={t.userId} value={t.userId}>{t.fullName}</option>)}
                 </select>
               </label>
+              <button type="button" className="sys-btn sys-btn--secondary sys-btn--sm" onClick={() => setEditing(c)} aria-label={`Edit ${classLabel(c)}`}>
+                Edit
+              </button>
               <button type="button" className="ad-row__go" onClick={() => onOpenClass(c.classGroupId)} aria-label={`Open ${classLabel(c)}`}>
                 <ArrowRightIcon size={16} />
               </button>
@@ -104,12 +112,39 @@ export default function AdminClasses({ onOpenClass }) {
         <p className="ad-hint">There are no teacher accounts yet, so classes cannot be assigned. Teacher invites are coming next.</p>
       )}
 
+      {editing && (
+        <ClassDialog
+          cls={editing}
+          schoolId={schoolId}
+          teachers={teachers}
+          onClose={() => setEditing(null)}
+          onDelete={() => { setDeleting(editing); setEditing(null); }}
+          onSaved={async (cls) => {
+            setEditing(null);
+            showToast(`${classLabel(cls)} saved`);
+            await load();
+          }}
+        />
+      )}
+
+      {deleting && (
+        <DeleteClassDialog
+          cls={deleting}
+          onClose={() => setDeleting(null)}
+          onDeleted={async () => {
+            showToast(`${classLabel(deleting)} deleted`);
+            setDeleting(null);
+            await load();
+          }}
+        />
+      )}
+
       {creating && (
-        <CreateClassDialog
+        <ClassDialog
           schoolId={schoolId}
           teachers={teachers}
           onClose={() => setCreating(false)}
-          onCreated={async (cls) => {
+          onSaved={async (cls) => {
             setCreating(false);
             showToast(`${classLabel(cls)} created`);
             await load();
@@ -120,20 +155,43 @@ export default function AdminClasses({ onOpenClass }) {
   );
 }
 
-function CreateClassDialog({ schoolId, teachers, onClose, onCreated }) {
-  const [grade, setGrade] = useState('Form 1');
-  const [stream, setStream] = useState('');
-  const [teacherUserId, setTeacherUserId] = useState('');
+/**
+ * Create a class, or fix one set up by mistake (wrong form, stream, year or
+ * teacher). With `cls` it edits that class; without, it makes a new one.
+ */
+function ClassDialog({ cls = null, schoolId, teachers, onClose, onSaved, onDelete }) {
+  const editing = Boolean(cls);
+  const [grade, setGrade] = useState(cls?.grade ?? 'Form 1');
+  const [stream, setStream] = useState(cls?.stream ?? '');
+  const [year, setYear] = useState(String(cls?.academicYear ?? new Date().getFullYear()));
+  const [teacherUserId, setTeacherUserId] = useState(cls?.teacherUserId ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+
+  const yearNum = Number(year);
+  const yearOk = Number.isInteger(yearNum) && yearNum >= 2000 && yearNum <= 2100;
 
   async function save() {
     setBusy(true);
     setError(null);
     try {
-      onCreated(await createClass(schoolId, { grade, stream: stream.trim(), teacherUserId }));
+      if (!editing) {
+        await onSaved(await createClass(schoolId, { grade: grade.trim(), stream: stream.trim(), teacherUserId, academicYear: yearNum }));
+        return;
+      }
+      // Send only what changed, so an untouched teacher isn't re-saved.
+      const patch = {};
+      if (grade.trim() !== cls.grade) patch.grade = grade.trim();
+      if (stream.trim() !== (cls.stream ?? '')) patch.stream = stream.trim();
+      if (yearNum !== cls.academicYear) patch.academicYear = yearNum;
+      if ((teacherUserId || null) !== (cls.teacherUserId ?? null)) patch.teacherUserId = teacherUserId || null;
+      if (Object.keys(patch).length === 0) {
+        onClose();
+        return;
+      }
+      await onSaved(await updateClass(cls.classGroupId, patch));
     } catch (err) {
-      setError(err.message ?? 'Could not create the class');
+      setError(err.message ?? (editing ? 'Could not save the class' : 'Could not create the class'));
       setBusy(false);
     }
   }
@@ -142,34 +200,86 @@ function CreateClassDialog({ schoolId, teachers, onClose, onCreated }) {
     <ConfirmDialog
       tone="primary"
       Icon={BuildingIcon}
-      title="New class"
-      body="The teacher you choose will see this class on their phone the next time they open SmartAttend."
-      confirmLabel="Create class"
+      title={editing ? `Edit ${classLabel(cls)}` : 'New class'}
+      body={editing
+        ? 'Fix the form, stream, year or teacher. Its students and their attendance stay with the class.'
+        : 'The teacher you choose will see this class on their phone the next time they open SmartAttend.'}
+      confirmLabel={editing ? 'Save changes' : 'Create class'}
       busy={busy}
       error={error}
-      confirmDisabled={!grade.trim()}
+      confirmDisabled={!grade.trim() || !yearOk}
       onCancel={onClose}
       onConfirm={save}
     >
       <div className="sa-field ad-dialog-row">
-        <label className="sa-field__label" htmlFor="nc-grade">Grade</label>
+        <label className="sa-field__label" htmlFor="nc-grade">Form / grade</label>
         <input id="nc-grade" className="sa-field__input sa-field__input--line" list="nc-grades" value={grade}
-          onChange={(e) => setGrade(e.target.value)} disabled={busy} autoFocus />
+          maxLength={40} onChange={(e) => setGrade(e.target.value)} disabled={busy} autoFocus />
         <datalist id="nc-grades">{GRADES.map((g) => <option key={g} value={g} />)}</datalist>
       </div>
       <div className="sa-field ad-dialog-row">
         <label className="sa-field__label" htmlFor="nc-stream">Stream <span className="field__opt">(optional)</span></label>
         <input id="nc-stream" className="sa-field__input sa-field__input--line" placeholder="e.g. North, A, Blue" value={stream}
-          onChange={(e) => setStream(e.target.value)} disabled={busy} />
+          maxLength={40} onChange={(e) => setStream(e.target.value)} disabled={busy} />
+      </div>
+      <div className="sa-field ad-dialog-row">
+        <label className="sa-field__label" htmlFor="nc-year">Academic year</label>
+        <input id="nc-year" className="sa-field__input sa-field__input--line" type="number" inputMode="numeric"
+          min={2000} max={2100} value={year} onChange={(e) => setYear(e.target.value)} disabled={busy} />
       </div>
       <div className="sa-field ad-dialog-row">
         <label className="sa-field__label" htmlFor="nc-teacher">Class teacher</label>
         <select id="nc-teacher" className="sa-field__input sa-field__input--line" value={teacherUserId}
           onChange={(e) => setTeacherUserId(e.target.value)} disabled={busy}>
-          <option value="">Choose later</option>
+          <option value="">{editing ? 'No teacher' : 'Choose later'}</option>
           {teachers.map((t) => <option key={t.userId} value={t.userId}>{t.fullName}</option>)}
         </select>
       </div>
+      {editing && (
+        <p className="ad-dialog-note">
+          {cls.studentCount > 0
+            ? `To delete this class, first move its ${cls.studentCount} student${cls.studentCount === 1 ? '' : 's'} to another class on the Students page.`
+            : (
+              <>
+                Made this class by mistake?{' '}
+                <button type="button" className="sys-linkbtn ad-dialog-note__danger" onClick={onDelete} disabled={busy}>
+                  Delete this class
+                </button>
+              </>
+            )}
+        </p>
+      )}
     </ConfirmDialog>
+  );
+}
+
+/** "Are you sure?" before deleting an empty class. The server refuses one with students. */
+function DeleteClassDialog({ cls, onClose, onDeleted }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  async function confirm() {
+    setBusy(true);
+    setError(null);
+    try {
+      await deleteClass(cls.classGroupId);
+      await onDeleted();
+    } catch (err) {
+      setError(err.message ?? 'Could not delete the class');
+      setBusy(false);
+    }
+  }
+
+  return (
+    <ConfirmDialog
+      tone="danger"
+      title={`Are you sure you want to delete ${classLabel(cls)}?`}
+      body="The class is removed from the school. This cannot be undone."
+      confirmLabel="Yes, delete"
+      busy={busy}
+      error={error}
+      onCancel={onClose}
+      onConfirm={confirm}
+    />
   );
 }

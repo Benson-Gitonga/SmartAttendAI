@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getClassHistory } from '../db/database';
 import { explainStudentRisk } from '../lib/riskExplain';
-import { REASON_COVERAGE_MIN, toISO } from '../lib/riskModel';
+import { REASON_COVERAGE_MIN, toISO, assessmentDate } from '../lib/riskModel';
 
 // The model's career rate needs every record.
 const ALL_HISTORY = '0000-01-01';
@@ -43,7 +43,9 @@ export default function RiskExplanation({ student, rows }) {
           if (!byStudent.has(r.studentId)) byStudent.set(r.studentId, []);
           byStudent.get(r.studentId).push({ date: r.date, status: r.status, reason: r.reason });
         }
-        const explanation = explainStudentRisk(rows, [...byStudent.values()], toISO(new Date()));
+        // The same day the class's risk is scored as of (see assessmentDate).
+        const asOf = assessmentDate(classRows.length ? classRows : rows, toISO(new Date()));
+        const explanation = explainStudentRisk(rows, [...byStudent.values()], asOf);
         if (!cancelled) setState({ status: 'ready', explanation });
       } catch {
         if (!cancelled) setState({ status: 'error' });

@@ -1383,6 +1383,33 @@ button.student-cell:hover .student-cell__name { color: var(--indigo-600); text-d
 .alert-card__risk { font-size: 12px; font-weight: 700; color: var(--ink-soft); display: inline-flex; align-items: center; gap: 6px; }
 .alert-card__risk b { color: var(--ink); }
 
+/* Clickable head that expands the card's detail panel. */
+.alert-card__toggle {
+  width: 100%; margin: -6px -6px 6px; padding: 6px; box-sizing: content-box;
+  background: none; border: 0; border-radius: calc(var(--radius) - 4px);
+  font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+.alert-card__toggle:hover { background: var(--surface-2, rgba(0, 0, 0, 0.04)); }
+.alert-card__toggle:focus-visible { outline: 2px solid var(--indigo-600); outline-offset: 2px; }
+.alert-card__chevron { flex-shrink: 0; color: var(--ink-muted); transition: transform 0.18s ease; }
+.alert-card.is-open .alert-card__chevron { transform: rotate(180deg); }
+
+.alert-card__detail {
+  border-top: 1px solid var(--line);
+  padding: 10px 0 12px; margin-bottom: 12px;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+}
+.alert-card__detail-label {
+  font-size: 11px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-muted);
+}
+.alert-card__reasons, .alert-card__history {
+  margin: 0 0 6px; padding-left: 18px; font-size: 13px; line-height: 1.5; color: var(--ink-soft);
+}
+.alert-card__history { list-style: none; padding-left: 0; }
+.alert-card__history li + li { margin-top: 4px; }
+.alert-card__note { font-size: 12px; color: var(--ink-muted); }
+.alert-card__muted { font-size: 12.5px; color: var(--ink-muted); margin: 0 0 6px; }
+
 /* ============================================================== profile === */
 
 .profile-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
@@ -1909,6 +1936,8 @@ div.followup-badge {
 .ad-reason--on { border-color: var(--indigo-600); background: var(--indigo-tint); }
 .ad-reason input { accent-color: var(--indigo-600); }
 .ad-dialog-row { margin-bottom: 12px; }
+.ad-dialog-note { margin: 4px 0 0; font-size: 13px; color: var(--ink-muted); }
+.ad-dialog-note__danger { color: var(--danger-ink); }
 .sa-field__input--line { min-height: 44px; resize: none; }
 
 /* Teachers */
@@ -2867,7 +2896,7 @@ div.followup-badge {
 /* ================================================= system admin console === */
 /* Plain admin-console look: dark top bar, underline tabs, one dense table,
    a details panel on the right. Neutral greys, one blue, small radii. */
-.sys, .ad, .ad-console, .idsheet, .camscan {
+.sys, .ad, .ad-console, .idsheet, .camscan, .sys-school-modal {
   --sys-bg: var(--canvas);
   --sys-line: var(--line);
   --sys-line-strong: var(--line-strong);
@@ -2931,6 +2960,8 @@ div.followup-badge {
 .sys-btn:focus-visible { outline: 2px solid var(--sys-blue); outline-offset: 1px; }
 .sys-btn:disabled { opacity: 0.55; cursor: default; }
 .sys-btn--sm { height: 28px; padding: 0 10px; }
+.sys-btn--ghost { background: none; color: var(--sys-ink-2); border-color: transparent; }
+.sys-btn--ghost:hover:not(:disabled) { background: var(--surface-2); color: var(--sys-ink); }
 .sys-btn--primary { background: var(--sys-blue); color: var(--on-accent); }
 .sys-btn--primary:hover:not(:disabled) { background: var(--sys-blue-hover); }
 .sys-btn--secondary { background: var(--surface); color: var(--sys-ink); border-color: var(--sys-line-strong); }
@@ -2999,6 +3030,25 @@ div.followup-badge {
   display: flex; flex-direction: column; width: min(440px, 100%);
   background: var(--surface); border-left: 1px solid var(--sys-line); box-shadow: -4px 0 16px rgba(0, 0, 0, 0.08);
 }
+/* System admin school details: a centred pop-up box (the shared .modal). */
+.modal.sys-school-modal { max-width: 720px; }
+.sys-school-modal .modal__head { align-items: flex-start; }
+.sys-school-modal .modal__head .sys-status { margin-top: 6px; flex: none; }
+.sys-school-modal__stats {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  margin: 16px 0 4px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+}
+.sys-school-modal__stats > div { padding: 10px 14px; border-left: 1px solid var(--line); }
+.sys-school-modal__stats > div:first-child { border-left: 0; }
+.sys-school-modal__stats dt { font-size: 12px; color: var(--ink-muted); }
+.sys-school-modal__stats dd { margin: 2px 0 0; font-size: 18px; font-weight: 600; color: var(--ink); }
+.sys-school-modal__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
+.sys-school-modal .sys-detail__row { grid-template-columns: 120px 1fr; }
+@media (max-width: 640px) {
+  .sys-school-modal__grid { grid-template-columns: 1fr; }
+}
+/* An "are you sure?" opened from a pop-up box sits above it. */
+.modal-backdrop ~ .sa-dialog-backdrop, body:has(.modal-backdrop) .sa-dialog-backdrop { z-index: 80; }
 .sys-drawer__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--sys-line); }
 .sys-drawer__title { margin: 0 0 4px; font-size: 17px; font-weight: 600; }
 .sys-drawer__close {
@@ -4339,3 +4389,79 @@ html { background: transparent; }
   background: var(--surface-2); border: 1px dashed var(--sys-line);
   font-size: 26px; font-weight: 700; letter-spacing: .2em; font-variant-numeric: tabular-nums; user-select: all;
 }
+
+/* ========================================================= look & feel === */
+/* A finishing layer over everything above: one typeface (Inter, served from
+   /fonts so it works offline), sans tabular numbers instead of mono, softer
+   cards, tinted status pills and calmer chart colours. Codes and card
+   numbers keep the mono face. */
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/inter-latin-var.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+:root {
+  --font-display: "Inter", "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --radius: 12px;
+}
+
+/* ---------- type */
+.page-head__title, .sys-pagehead__title { font-size: 24px; font-weight: 700; letter-spacing: -0.025em; }
+.panel__title { font-weight: 650; letter-spacing: -0.01em; }
+.section-heading { font-size: 15px; font-weight: 650; letter-spacing: -0.01em; margin-top: 28px; }
+.kpi__value, .stat-strip__value, .ad-total__value, .stat-card__value, .sa-stat__value,
+.risk-score__value, .reg-table__num, .reg-rate__value, .chip__count, .nav-count, .sys-tab__count, .sys-num,
+.modal__score-value, .signal dd {
+  font-family: var(--font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.kpi__value { font-weight: 700; }
+
+/* ---------- cards: one soft shadow, no side stripe */
+.panel, .kpi, .stat-card, .alert-card, .ad-person, .sys-panel, .ad-stats { box-shadow: var(--shadow); }
+.sys-panel, .ad-stats { border-radius: 12px; }
+.kpi::before, .kpi--danger::before, .kpi--warn::before { display: none; }
+.kpi { padding: 16px 18px; }
+
+/* ---------- chart: rounded, a little narrower, softer red for low days */
+.ratechart__bar { width: min(56%, 30px); border-radius: 6px 6px 2px 2px; background: var(--accent); }
+.ratechart__bar--fair { background: color-mix(in srgb, var(--warn) 78%, var(--surface)); }
+.ratechart__bar--low  { background: color-mix(in srgb, var(--danger) 72%, var(--surface)); }
+
+/* ---------- status and risk pills: tinted, sentence case */
+.sys-status {
+  padding: 3px 10px 3px 8px; border-radius: 999px;
+  font-size: 12.5px; font-weight: 600; background: var(--surface-3);
+}
+.sys-status::before { width: 6px; height: 6px; border-radius: 50%; }
+.sys-status--active   { background: var(--ok-bg); }
+.sys-status--pending  { background: var(--warn-bg); }
+.sys-status--rejected { background: var(--danger-bg); color: var(--danger-ink); }
+.pill--risk-red, .pill--risk-amber { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 600; }
+.pill--risk-red   { background: var(--danger-bg); color: var(--danger-ink); box-shadow: inset 0 0 0 1px var(--danger-line); }
+.pill--risk-amber { background: var(--warn-bg); color: var(--warn-ink); box-shadow: inset 0 0 0 1px var(--warn-line); }
+
+/* ---------- tables: middle-aligned rows, quiet header band */
+.sys-table th { background: var(--surface-2); }
+.sys-table td { padding: 12px 14px; vertical-align: middle; }
+.sys-table th { padding-left: 14px; padding-right: 14px; }
+
+/* ---------- admin "Today" numbers */
+.ad-stats > div { padding: 16px 20px; }
+.ad-stats dd { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+.ad-stats--ok dd { color: var(--ok-ink); }
+.ad-stats--danger dd { color: var(--danger-ink); }
+.ad-stats--warn dd { color: var(--warn-ink); }
+.ad-stats__bar { margin-top: 10px; height: 4px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.ad-stats__bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width 0.4s var(--ease); }
+
+/* ---------- at-risk numbers: one row on wide screens, no orphan tile */
+@media (min-width: 900px) {
+  .admin-stats { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+}
+.stat-card { padding: 16px 18px; }
+.stat-card__value { font-size: 26px; font-weight: 700; }
+.stat-card__label { font-size: 12.5px; }

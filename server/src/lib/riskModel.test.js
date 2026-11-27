@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { assessStudent, detectPatterns, isAssessable, MIN_ASSESSABLE_DAYS } from './riskModel.js';
+import { assessStudent, assessmentDate, detectPatterns, isAssessable, MIN_ASSESSABLE_DAYS } from './riskModel.js';
 import riskModel from '../data/riskModel.json' with { type: 'json' };
 
 function isoAddDays(iso, n) {
@@ -145,5 +145,21 @@ describe('career attendance rate', () => {
     const { features } = assessStudent(rows, ASOF);
     assert.equal(features.attendance_rate_w3, 1);
     assert.ok(features.attendance_rate_career < 0.8);
+  });
+});
+
+describe('assessmentDate', () => {
+  test('is today while registers are up to date', () => {
+    assert.equal(assessmentDate([{ date: '2026-11-26' }, { date: '2026-11-27' }], '2026-11-27'), '2026-11-27');
+    assert.equal(assessmentDate([{ date: '2026-11-26' }], '2026-11-27'), '2026-11-27');
+    assert.equal(assessmentDate([], '2026-11-27'), '2026-11-27');
+  });
+
+  test('is the day after the last record when the records stop earlier', () => {
+    assert.equal(assessmentDate([{ date: '2026-03-02' }, { date: '2026-07-31' }], '2026-11-27'), '2026-08-01');
+  });
+
+  test('ignores records dated after today', () => {
+    assert.equal(assessmentDate([{ date: '2026-07-31' }, { date: '2027-01-05' }], '2026-11-27'), '2026-08-01');
   });
 });

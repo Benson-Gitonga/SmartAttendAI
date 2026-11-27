@@ -104,6 +104,25 @@ describe('classes and teachers', () => {
     assert.equal(cls.teacherName, null);
   });
 
+  test('fix a class made by mistake: rename its form and stream', async () => {
+    const res = await send('PATCH', '/api/admin/classes/class-4b', admin, { grade: 'Form 2', stream: 'East' });
+    const cls = await res.json();
+    assert.equal(res.status, 200);
+    assert.equal(cls.grade, 'Form 2');
+    assert.equal(cls.stream, 'East');
+  });
+
+  test('delete an empty class, but not one with students', async () => {
+    db.prepare(`INSERT INTO class_groups (class_group_id, school_id, grade, academic_year) VALUES ('class-oops', 'school-1', 'Form 9', 2026)`).run();
+    assert.equal((await send('DELETE', '/api/admin/classes/class-oops', admin)).status, 204);
+    assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM class_groups WHERE class_group_id = 'class-oops'`).get().n, 0);
+
+    const res = await send('DELETE', '/api/admin/classes/class-3a', admin);
+    assert.equal(res.status, 409);
+    assert.match((await res.json()).error, /students/);
+    assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM students WHERE class_group_id = 'class-3a'`).get().n, 3);
+  });
+
   test('lists teachers with the classes they teach', async () => {
     const { teachers } = await (await api('/api/admin/schools/school-1/teachers', admin)).json();
     assert.equal(teachers.length, 1);
@@ -114,12 +133,14 @@ describe('classes and teachers', () => {
   test("teachers can't use any of it", async () => {
     assert.equal((await api('/api/admin/schools/school-1/today', teacher)).status, 403);
     assert.equal((await send('POST', '/api/admin/schools/school-1/classes', teacher, { grade: 'Form 1' })).status, 403);
+    assert.equal((await send('DELETE', '/api/admin/classes/class-4b', teacher)).status, 403);
   });
 
   test("another school's class is a 404", async () => {
     db.prepare(`INSERT INTO class_groups (class_group_id, school_id, grade, academic_year) VALUES ('class-x', 'school-2', 'Form 1', 2026)`).run();
     assert.equal((await send('PATCH', '/api/admin/classes/class-x', admin, { grade: 'Hacked' })).status, 404);
     assert.equal((await api('/api/admin/classes/class-x/register', admin)).status, 404);
+    assert.equal((await send('DELETE', '/api/admin/classes/class-x', admin)).status, 404);
   });
 });
 

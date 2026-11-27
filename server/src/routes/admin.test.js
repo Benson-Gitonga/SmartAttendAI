@@ -106,6 +106,37 @@ describe('GET /api/admin/schools/:id/flagged', () => {
   });
 });
 
+describe('risk alerts from uploaded past attendance', () => {
+  // A CSV of about eight months that stopped four months ago. The gap after it
+  // must not count as months of absence, or every student shows red.
+  test('flags the frequent absentee straight away, and not the steady student', async () => {
+    const end = new Date();
+    end.setMonth(end.getMonth() - 4);
+    const start = new Date(end);
+    start.setMonth(start.getMonth() - 8);
+    const rows = [];
+    let i = 0;
+    for (const d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+      if (d.getDay() === 0 || d.getDay() === 6) continue;
+      const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      rows.push({ admissionNo: 'A/101', fullName: 'Good Attender', date, status: i % 50 === 0 ? 'absent' : 'present' });
+      rows.push({ admissionNo: 'A/102', fullName: 'Often Away', date, status: i % 3 === 0 ? 'absent' : 'present' });
+      i += 1;
+    }
+    for (let k = 0; k < rows.length; k += 1000) {
+      const res = await api('/api/admin/classes/class-a/attendance/import', {
+        method: 'POST', body: JSON.stringify({ rows: rows.slice(k, k + 1000) }),
+      });
+      assert.equal(res.status, 201, JSON.stringify(await res.clone().json()));
+    }
+
+    const { flagged } = await (await api('/api/admin/schools/school-1/flagged')).json();
+    const byName = Object.fromEntries(flagged.map((f) => [f.fullName, f]));
+    assert.ok(byName['Often Away'], 'the frequent absentee is flagged');
+    assert.notEqual(byName['Good Attender']?.flag, 'red', 'the good attender is not red');
+  });
+});
+
 describe('follow-ups', () => {
   test('logging a follow-up clears needsFollowUp until it goes stale', async () => {
     seedTwoMonthsHistory();

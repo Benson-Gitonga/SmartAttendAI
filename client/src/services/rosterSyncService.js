@@ -5,6 +5,7 @@
  */
 
 import { db } from '../db/database';
+import { announceChange } from '../lib/liveUpdates';
 import { authHeaders } from '../auth/session';
 
 let inFlight = null;
@@ -71,6 +72,7 @@ async function runDrain({ fetchImpl = globalThis.fetch } = {}) {
     summary.synced += 1;
   }
 
+  if (summary.synced > 0) announceChange('attendance');
   return summary;
 }
 

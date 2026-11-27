@@ -37,6 +37,7 @@ export const DEMO_PASSWORD = 'demo1234';
 export const DEMO_USERS = [
   { email: 'admin@kibera.ac.ke', full_name: 'Esther Wanjiru', job_title: 'Principal', role: 'admin', school_id: 'school-kibera-001' },
   { email: 'teacher@kibera.ac.ke', full_name: 'Ms. Otieno', job_title: 'Class teacher, Form 3 B', role: 'teacher', school_id: 'school-kibera-001' },
+  { email: 'hetvi.barot@strathmore.edu', full_name: 'Hetvi Barot', job_title: 'School admin', role: 'admin', school_id: 'school-kibera-001' },
   { email: 'g.achieng@kisumuday.ac.ke', full_name: 'Grace Achieng', job_title: 'Principal', role: 'admin', school_id: 'school-demo-pending-001' },
   { email: 'p.mwangi@nyerihigh.ac.ke', full_name: 'Peter Mwangi', job_title: 'Deputy Principal', role: 'admin', school_id: 'school-demo-pending-002' },
 ];

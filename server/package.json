@@ -13,7 +13,9 @@
     "db:reset": "node src/db/init.js --reset && node src/db/seed.js && node src/db/seedDemoData.js",
     "sysadmin:set": "node src/auth/setSystemAdmin.js",
     "test": "node --test src/**/*.test.js",
-    "db:seed-demo": "node src/db/seedDemoData.js"
+    "db:seed-demo": "node src/db/seedDemoData.js",
+    "presentation:register": "node src/db/seedPresentation.js",
+    "db:presentation": "npm run db:reset && node src/db/seedPresentation.js"
   },
   "dependencies": {
     "@aws-sdk/client-sesv2": "3.1144.0",

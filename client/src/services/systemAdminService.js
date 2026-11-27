@@ -5,6 +5,7 @@
  */
 
 import { loadStoredSession } from '../auth/session';
+import { announceChange } from '../lib/liveUpdates';
 
 export class SystemAdminError extends Error {
   constructor(code, message) {
@@ -49,6 +50,7 @@ async function authorised(path, init = {}) {
     headers: { ...init.headers, Authorization: `Bearer ${session?.token ?? ''}` },
   });
   if (res.status === 401) throw new SystemAdminError('UNAUTHORIZED', 'Your system admin sign-in has ended. Sign in again.');
+  if (res.ok && init.method && init.method !== 'GET') announceChange('schools');
   return res;
 }
 
