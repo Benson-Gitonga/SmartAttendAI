@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLiveRefresh } from '../lib/liveUpdates';
 import ConfirmDialog from './ConfirmDialog';
 import { useAuth } from '../auth/AuthContext';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
@@ -54,6 +55,8 @@ function useSchoolStatus(enabled) {
   }, [enabled, refreshSchool, signOut]);
 
   useEffect(() => { if (online) check(); }, [check, online]);
+  // The system admin approving the school in another tab shows here straight away.
+  useLiveRefresh(check, { enabled: online });
 
   const active = school?.status === 'active';
   useEffect(() => {

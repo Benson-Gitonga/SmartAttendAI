@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLiveRefresh } from '../lib/liveUpdates';
 import {
   getAllSchools, approveSchool, rejectSchool, disableSchool, enableSchool, getSchoolInvites,
 } from '../services/systemAdminService';
@@ -7,6 +8,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { showToast } from '../lib/toast';
 import ConfirmDialog from './ConfirmDialog';
+import Modal from './Modal';
 import Toaster from './Toaster';
 import SideNav from './SideNav';
 import TopBar from './TopBar';
@@ -159,6 +161,8 @@ export default function SystemAdminOverview() {
   }, [handleError]);
 
   useEffect(() => { load(); }, [load]);
+  // Another tab saved something, or this tab was opened again: show the latest.
+  useLiveRefresh(load);
 
   const visible = useMemo(
     () => (schools ?? []).filter((s) => (filter === 'all' || s.status === filter) && matches(s, query.trim())),
@@ -386,14 +390,8 @@ function SchoolRow({ school: s, selected, onOpen, onAction }) {
   );
 }
 
-/** Side panel with everything the school sent, its review history and the actions. */
+/** Pop-up box with everything the school sent, its usage, its review history and the actions. */
 function SchoolPanel({ school: s, onClose, onAction }) {
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape' && !document.querySelector('[role="dialog"][aria-modal="true"]')) onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
   const rows = [
     ['School code', s.schoolCode],
     ['Type', TYPE[s.schoolType]],
@@ -409,28 +407,38 @@ function SchoolPanel({ school: s, onClose, onAction }) {
   ];
   const live = s.status === 'active' || s.status === 'inactive';
 
-  return (
-    <>
-      <div className="sys-drawer-backdrop" onClick={onClose} role="presentation" />
-      <aside className="sys-drawer" aria-label={`${s.name} details`}>
-        <header className="sys-drawer__head">
-          <div>
-            <h2 className="sys-drawer__title">{s.name}</h2>
-            <StatusLabel school={s} />
-          </div>
-          <button type="button" className="sys-drawer__close" aria-label="Close details" onClick={onClose}>×</button>
-        </header>
+  // Key numbers across the top of the box.
+  const stats = [
+    live && ['Classes', (s.classCount ?? 0).toLocaleString('en-KE')],
+    live && ['Students enrolled', (s.studentCount ?? 0).toLocaleString('en-KE')],
+    !live && s.studentEstimate != null && ['Students (estimate)', s.studentEstimate.toLocaleString('en-KE')],
+    ['Registered', formatDate(s.createdAt) ?? '-'],
+    s.status === 'pending' && ageOf(s.createdAt) && ['Waiting', ageOf(s.createdAt).replace(' ago', '')],
+  ].filter(Boolean);
 
-        <div className="sys-drawer__body">
-          <DetailList title="School" rows={rows} />
-          <DetailList title="Administrator" rows={contact} />
-          {live && (
-            <DetailList
-              title="Usage"
-              rows={[['Classes', String(s.classCount ?? 0)], ['Students enrolled', String(s.studentCount ?? 0)]]}
-            />
-          )}
-          <DetailList
+  return (
+    <Modal
+      eyebrow="School details"
+      title={s.name}
+      sub={[place(s), s.schoolCode && `Code ${s.schoolCode}`].filter(Boolean).join(' · ') || null}
+      badge={<StatusLabel school={s} />}
+      ariaLabel={`${s.name} details`}
+      closeLabel="Close details"
+      className="sys-school-modal"
+      labelId="school-modal-title"
+      onClose={onClose}
+      actions={ACTIONS_FOR[s.status]?.length > 0 ? <ActionButtons school={s} onAction={onAction} /> : null}
+    >
+      <dl className="sys-school-modal__stats">
+        {stats.map(([label, value]) => (
+          <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+        ))}
+      </dl>
+      <div className="sys-school-modal__grid">
+        <DetailList title="School" rows={rows} />
+        <DetailList title="Administrator" rows={contact} />
+      </div>
+      <DetailList
             title="History"
             rows={[
               ['Registered', formatDate(s.createdAt)],
@@ -441,15 +449,7 @@ function SchoolPanel({ school: s, onClose, onAction }) {
               s.reviewNote && [s.status === 'rejected' ? 'Reason' : 'Note', s.reviewNote],
             ].filter(Boolean)}
           />
-        </div>
-
-        {ACTIONS_FOR[s.status]?.length > 0 && (
-          <footer className="sys-drawer__foot">
-            <ActionButtons school={s} onAction={onAction} />
-          </footer>
-        )}
-      </aside>
-    </>
+    </Modal>
   );
 }
 

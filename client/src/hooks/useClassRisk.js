@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getStudentsByClass, getClassHistory, getFollowUpSummary } from '../db/database';
-import { computeFeatures, scoreRiskML, isAssessable, toISO } from '../lib/riskModel';
+import { computeFeatures, scoreRiskML, isAssessable, toISO, assessmentDate } from '../lib/riskModel';
 
 // The model's career attendance rate needs every record, not just recent weeks.
 const HISTORY_SINCE = '0000-01-01';
@@ -34,7 +34,8 @@ export function useClassRisk(classGroupId) {
   }, [classGroupId]);
 
   const assessed = useMemo(() => {
-    const asOf = toISO(new Date());
+    // Up to the class's last register (see assessmentDate).
+    const asOf = assessmentDate(history, toISO(new Date()));
     const byStudent = new Map();
     for (const r of history) {
       if (!byStudent.has(r.studentId)) byStudent.set(r.studentId, []);

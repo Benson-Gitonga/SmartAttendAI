@@ -204,13 +204,13 @@ describe('SystemAdminOverview', () => {
     const user = userEvent.setup();
     render(<SystemAdminOverview />);
     await user.click(await screen.findByRole('button', { name: KISUMU.name }));
-    const panel = screen.getByRole('complementary', { name: `${KISUMU.name} details` });
+    const panel = screen.getByRole('dialog', { name: `${KISUMU.name} details` });
     expect(within(panel).getByText('0712345678')).toBeInTheDocument();
     await user.click(within(panel).getByRole('button', { name: 'Approve' }));
-    expect(screen.getByRole('dialog')).toHaveTextContent(`Are you sure you want to approve ${KISUMU.name}?`);
+    expect(screen.getByText(`Are you sure you want to approve ${KISUMU.name}?`)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     await user.click(within(panel).getByRole('button', { name: 'Close details' }));
-    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: `${KISUMU.name} details` })).not.toBeInTheDocument();
   });
 
   it('holds approval until the applicant has confirmed their email', async () => {

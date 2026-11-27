@@ -27,6 +27,7 @@ import {
   getTeachersForSchool,
   createClassGroup,
   updateClassGroup,
+  deleteClassGroup,
   getClassRegister,
   overrideRegister,
   ClassInputError,
@@ -116,6 +117,18 @@ export function createAdminRouter({ db, userAuth, emails }) {
       res.json(updateClassGroup(db, req.params.id, req.body, { actor: req.user.email }));
     } catch (err) {
       if (err instanceof ClassInputError) return res.status(400).json({ error: err.message });
+      throw err;
+    }
+  });
+
+  // Remove a class made by mistake; refused (409) once it has students.
+  router.delete('/classes/:id', (req, res) => {
+    if (!ownsClass(req)) return notMine(res, 'class');
+    try {
+      deleteClassGroup(db, req.params.id, { actor: req.user.email });
+      res.status(204).end();
+    } catch (err) {
+      if (err instanceof ClassInputError) return res.status(409).json({ error: err.message });
       throw err;
     }
   });

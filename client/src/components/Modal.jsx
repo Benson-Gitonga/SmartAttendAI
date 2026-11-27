@@ -8,12 +8,15 @@ import { useBackToClose } from '../hooks/useBackToClose';
  * Note: React still bubbles clicks from here to the component that rendered it,
  * so render it outside any clickable card.
  */
-export default function Modal({ eyebrow, title, sub, badge, onClose, actions, children, labelId = 'modal-title' }) {
+export default function Modal({
+  eyebrow, title, sub, badge, onClose, actions, children, labelId = 'modal-title', ariaLabel, closeLabel = 'Close', className = '',
+}) {
   useBackToClose(onClose);
   const box = useRef(null);
 
   useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose();
+    // An "are you sure?" dialog opened on top handles its own Escape.
+    const onKey = (e) => e.key === 'Escape' && !document.querySelector('.sa-dialog') && onClose();
     window.addEventListener('keydown', onKey);
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -28,10 +31,11 @@ export default function Modal({ eyebrow, title, sub, badge, onClose, actions, ch
     <div className="modal-backdrop" onClick={onClose} role="presentation">
       <div
         ref={box}
-        className="modal"
+        className={`modal ${className}`.trim()}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={labelId}
+        aria-labelledby={ariaLabel ? undefined : labelId}
+        aria-label={ariaLabel}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
       >
@@ -42,7 +46,7 @@ export default function Modal({ eyebrow, title, sub, badge, onClose, actions, ch
             {sub && <p className="modal__sub">{sub}</p>}
           </div>
           {badge}
-          <button type="button" className="modal__close" onClick={onClose} aria-label="Close">×</button>
+          <button type="button" className="modal__close" onClick={onClose} aria-label={closeLabel}>×</button>
         </header>
 
         <div className="modal__body">{children}</div>

@@ -4,6 +4,7 @@
  */
 
 import { db } from '../db/database';
+import { announceChange } from '../lib/liveUpdates';
 import { authHeaders } from '../auth/session';
 
 export const SYNC_ENDPOINT = '/api/sync';
@@ -196,6 +197,7 @@ async function runDrain({
     summary.batches += 1;
   }
 
+  if (summary.synced > 0) announceChange('attendance');
   return summary;
 }
 

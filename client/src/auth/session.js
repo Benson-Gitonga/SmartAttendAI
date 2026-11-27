@@ -33,24 +33,42 @@ export function isSessionValid(session, now = Date.now()) {
   return typeof expiresAt === 'number' && expiresAt > now;
 }
 
-// Every tab shares the one stored session. When it changes (another account
-// signs in, e.g. from a teacher's invite link opened in a new tab, or someone
-// signs out), the other tabs are told, so none keeps showing one account while
-// its requests go out as another.
-const sessionChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('smartattend-session') : null;
-const announceSessionChange = () => sessionChannel?.postMessage('changed');
+// Each tab keeps its own sign-in, so one browser can be the system admin in
+// one tab and a school admin or teacher in another. The tab's session lives
+// in sessionStorage (it survives a reload of that tab, and a duplicated tab
+// copies it). The latest sign-in is also remembered in IndexedDB: a new tab,
+// or the app reopened later (offline too), starts from that one.
+const TAB_KEY = 'smartattend.session';
+// This tab signed out: don't pick up another tab's sign-in on reload.
+const SIGNED_OUT = 'signed-out';
 
-/** Call `onChange` when another tab signs in, renews or signs out. Returns an unsubscribe. */
-export function onSessionChangedElsewhere(onChange) {
-  if (!sessionChannel) return () => {};
-  const listener = () => onChange();
-  sessionChannel.addEventListener('message', listener);
-  return () => sessionChannel.removeEventListener('message', listener);
+function readTab() {
+  try {
+    const raw = sessionStorage.getItem(TAB_KEY);
+    if (raw === SIGNED_OUT) return SIGNED_OUT;
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
 }
 
-async function persist(session) {
-  await db.authState.put(session);
-  announceSessionChange();
+function writeTab(value) {
+  try {
+    sessionStorage.setItem(TAB_KEY, value === SIGNED_OUT ? SIGNED_OUT : JSON.stringify(value));
+  } catch { /* private mode: the IndexedDB copy still works */ }
+}
+
+const sameAccount = (a, b) => Boolean(a && b) && a.username === b.username && a.role === b.role;
+
+/**
+ * Keep `session` as this tab's sign-in. A new sign-in also becomes the one
+ * new tabs start with; a renewal (`remember: 'same'`) only updates that
+ * remembered copy if it is the same account, so it never takes it over.
+ */
+async function persist(session, { remember = 'always' } = {}) {
+  writeTab(session);
+  const remembered = remember === 'same' ? await db.authState.get(SESSION_KEY) : null;
+  if (remember === 'always' || sameAccount(remembered, session)) await db.authState.put(session);
   return session;
 }
 
@@ -297,16 +315,26 @@ export async function registerSchoolWithCode(code, application, { fetchImpl = gl
   throw new AuthError('FAILED', `The server could not set up the school (${res.status}).`);
 }
 
+const fromServer = (session) => (session?.mode === 'server' || session?.mode === 'system_admin') && Boolean(session?.token);
+
+/** This tab's sign-in, or (in a new tab) the last one made on this device. */
 export async function loadStoredSession() {
+  const tab = readTab();
+  if (tab === SIGNED_OUT) return null;
+  if (tab) {
+    if (fromServer(tab)) return tab;
+    writeTab(SIGNED_OUT);
+    return null;
+  }
   const session = (await db.authState.get(SESSION_KEY)) ?? null;
   if (!session) return null;
   // Only sessions the server issued count. Older builds kept device-only
   // accounts (Cognito "local mode"), and those are dropped here.
-  const fromServer = (session.mode === 'server' || session.mode === 'system_admin') && Boolean(session.token);
-  if (!fromServer) {
+  if (!fromServer(session)) {
     await db.authState.delete(SESSION_KEY);
     return null;
   }
+  writeTab(session); // this tab now keeps this sign-in, whatever other tabs do
   return session;
 }
 
@@ -335,7 +363,10 @@ export async function saveSystemAdminSession({ token, username, expiresAt }, now
 export async function updateStoredSchool(school) {
   const session = await loadStoredSession();
   if (!session || !school) return session;
-  return persist({ ...session, schoolName: school.name ?? session.schoolName, schoolStatus: school.status ?? session.schoolStatus });
+  return persist(
+    { ...session, schoolName: school.name ?? session.schoolName, schoolStatus: school.status ?? session.schoolStatus },
+    { remember: 'same' },
+  );
 }
 
 /**
@@ -360,13 +391,20 @@ export async function refreshSession({ fetchImpl = globalThis.fetch, now = Date.
   }
   if (res.status === 401) return { status: 'signed_out' };
   if (!res.ok) return { status: 'skipped' };
-  const next = await persist(sessionFromServer(await res.json(), now));
+  const next = await persist(sessionFromServer(await res.json(), now), { remember: 'same' });
   return { status: 'renewed', session: next };
 }
 
+/** Sign this tab out. Other tabs stay signed in as whoever they are. */
 export async function signOut() {
-  await db.authState.delete(SESSION_KEY);
-  announceSessionChange();
+  const mine = readTab();
+  writeTab(SIGNED_OUT);
+  // Forget the remembered sign-in too when it is this tab's, so a new tab
+  // doesn't open signed in as the account just signed out.
+  const remembered = await db.authState.get(SESSION_KEY);
+  if (!remembered || mine === SIGNED_OUT || !mine || remembered.token === mine.token || sameAccount(remembered, mine)) {
+    await db.authState.delete(SESSION_KEY);
+  }
 }
 
 /** Headers that sign a request to the SmartAttend API as the stored session. */

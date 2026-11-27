@@ -13,6 +13,7 @@ jest.mock('../../services/adminService', () => ({
   getTeachers: jest.fn(),
   createClass: jest.fn(),
   updateClass: jest.fn(),
+  deleteClass: jest.fn(),
   getClassRegister: jest.fn(),
   saveClassRegister: jest.fn(),
   inviteTeacher: jest.fn(),
@@ -100,7 +101,43 @@ describe('AdminClasses', () => {
     await user.selectOptions(within(dialog).getByLabelText('Class teacher'), 'user-wanjiku');
     await user.click(within(dialog).getByRole('button', { name: 'Create class' }));
 
-    expect(api.createClass).toHaveBeenCalledWith('school-1', { grade: 'Form 1', stream: 'North', teacherUserId: 'user-wanjiku' });
+    expect(api.createClass).toHaveBeenCalledWith('school-1', {
+      grade: 'Form 1', stream: 'North', teacherUserId: 'user-wanjiku', academicYear: new Date().getFullYear(),
+    });
+  });
+
+  it('fixes a class made with the wrong form and stream, sending only what changed', async () => {
+    const user = userEvent.setup();
+    api.getSchoolClasses.mockResolvedValue(classes);
+    api.updateClass.mockResolvedValue({ ...classes[0], grade: 'Form 2', stream: 'East' });
+    render(<AdminClasses onOpenClass={jest.fn()} />);
+    await user.click(await screen.findByRole('button', { name: 'Edit Form 3 B' }));
+
+    const dialog = screen.getByRole('dialog');
+    await user.clear(within(dialog).getByLabelText('Form / grade'));
+    await user.type(within(dialog).getByLabelText('Form / grade'), 'Form 2');
+    await user.clear(within(dialog).getByLabelText(/Stream/));
+    await user.type(within(dialog).getByLabelText(/Stream/), 'East');
+    // A class with students can't be deleted from here.
+    expect(within(dialog).queryByRole('button', { name: 'Delete this class' })).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+
+    expect(api.updateClass).toHaveBeenCalledWith('class-3b', { grade: 'Form 2', stream: 'East' });
+  });
+
+  it('deletes an empty class after asking', async () => {
+    const user = userEvent.setup();
+    api.getSchoolClasses.mockResolvedValue(classes);
+    api.deleteClass.mockResolvedValue({});
+    render(<AdminClasses onOpenClass={jest.fn()} />);
+    await user.click(await screen.findByRole('button', { name: 'Edit Form 4 B' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete this class' }));
+
+    const confirm = screen.getByRole('dialog');
+    expect(confirm).toHaveTextContent('Are you sure you want to delete Form 4 B?');
+    expect(api.deleteClass).not.toHaveBeenCalled();
+    await user.click(within(confirm).getByRole('button', { name: 'Yes, delete' }));
+    expect(api.deleteClass).toHaveBeenCalledWith('class-4b');
   });
 });
 

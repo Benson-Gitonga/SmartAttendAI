@@ -1,6 +1,7 @@
 /** Fetch wrappers for server/src/routes/admin.js. Admin data is always fetched live. */
 
 import { authHeaders } from '../auth/session';
+import { announceChange } from '../lib/liveUpdates';
 
 export class AdminApiError extends Error {
   constructor(message, { status = null, code = null } = {}) {
@@ -25,6 +26,7 @@ async function request(path, { method = 'GET', body } = {}) {
   const json = await res.json().catch(() => ({}));
   if (res.status === 401) throw new AdminApiError('Your sign-in has ended. Sign in again.', { status: 401, code: 'UNAUTHORIZED' });
   if (!res.ok) throw new AdminApiError(json.error ?? `${path} responded ${res.status}`, { status: res.status });
+  if (method !== 'GET') announceChange('admin');
   return json;
 }
 
@@ -46,16 +48,26 @@ export async function getSchoolClasses(schoolId) {
   return classes;
 }
 
-export function createClass(schoolId, { grade, stream, teacherUserId }) {
+export function createClass(schoolId, { grade, stream, teacherUserId, academicYear }) {
   return request(`${school(schoolId)}/classes`, {
     method: 'POST',
-    body: { grade, ...(stream ? { stream } : {}), ...(teacherUserId ? { teacherUserId } : {}) },
+    body: {
+      grade,
+      ...(stream ? { stream } : {}),
+      ...(teacherUserId ? { teacherUserId } : {}),
+      ...(academicYear ? { academicYear } : {}),
+    },
   });
 }
 
 /** Rename a class or change its teacher; `teacherUserId: null` unassigns. */
 export function updateClass(classGroupId, patch) {
   return request(klass(classGroupId), { method: 'PATCH', body: patch });
+}
+
+/** Delete a class made by mistake. The server refuses (409) once it has students. */
+export function deleteClass(classGroupId) {
+  return request(klass(classGroupId), { method: 'DELETE' });
 }
 
 export async function getTeachers(schoolId) {

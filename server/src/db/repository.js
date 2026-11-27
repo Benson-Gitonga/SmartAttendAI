@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { generateCode, hashCode, looksLikeCode, CODE_TTL_MS } from '../auth/setupCodes.js';
 import { generateEmailToken, hashEmailToken, looksLikeEmailToken, EMAIL_TOKEN_TTL_MS } from '../auth/emailTokens.js';
-import { assessStudent, flagRank, FOLLOW_UP_FRESH_DAYS } from '../lib/riskModel.js';
+import { assessStudent, assessmentDate, flagRank, FOLLOW_UP_FRESH_DAYS } from '../lib/riskModel.js';
 
 /** Local calendar date as YYYY-MM-DD. Matches the client's todayISO(). */
 export function todayISO(now = new Date()) {
@@ -770,9 +770,19 @@ export function getFlaggedStudents(db, schoolId) {
   const lastFollowUp = latestFollowUpByStudent(db, ids);
   const freshCutoff = daysAgoISO(FOLLOW_UP_FRESH_DAYS);
 
+  // Each class is assessed up to its last register, so past attendance
+  // uploaded from a CSV gives alerts straight away (see assessmentDate).
+  const today = todayISO();
+  const classRecords = new Map();
+  for (const s of students) {
+    if (!classRecords.has(s.classGroupId)) classRecords.set(s.classGroupId, []);
+    classRecords.get(s.classGroupId).push(...(history.get(s.studentId) ?? []));
+  }
+  const asOfByClass = new Map([...classRecords].map(([id, rows]) => [id, assessmentDate(rows, today)]));
+
   return students
     .map((s) => {
-      const assessment = assessStudent(history.get(s.studentId) ?? []);
+      const assessment = assessStudent(history.get(s.studentId) ?? [], asOfByClass.get(s.classGroupId) ?? today);
       if (!assessment || assessment.flag === 'green') return null;
       const lastAt = lastFollowUp.get(s.studentId) ?? null;
       const needsFollowUp = !lastAt || lastAt.slice(0, 10) < freshCutoff;
@@ -953,6 +963,24 @@ export function updateClassGroup(db, classGroupId, patch, { actor = null } = {})
     logAudit(db, { action: 'class.updated', actorId: actor, recordId: classGroupId, detail: patch });
   }
   return getClassGroup(db, classGroupId);
+}
+
+/**
+ * Delete a class set up by mistake. Only a class that has never had a student
+ * can go: students (and their attendance) would cascade away with it, so a
+ * class in use must be emptied by moving its students first.
+ * Returns false when the class doesn't exist; throws ClassInputError when it has students.
+ */
+export function deleteClassGroup(db, classGroupId, { actor = null } = {}) {
+  const cls = getClassGroup(db, classGroupId);
+  if (!cls) return false;
+  const { n } = db.prepare('SELECT COUNT(*) AS n FROM students WHERE class_group_id = ?').get(classGroupId);
+  if (n > 0) {
+    throw new ClassInputError('this class has students: move them to another class before deleting it');
+  }
+  db.prepare('DELETE FROM class_groups WHERE class_group_id = ?').run(classGroupId);
+  logAudit(db, { action: 'class.deleted', actorId: actor, recordId: classGroupId, detail: { grade: cls.grade, stream: cls.stream } });
+  return true;
 }
 
 /**

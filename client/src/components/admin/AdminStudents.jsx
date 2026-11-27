@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLiveRefresh } from '../../lib/liveUpdates';
 import { useAuth } from '../../auth/AuthContext';
 import {
   getStudents, getSchoolClasses, enrolStudent, importStudents, updateStudent, reissueCard, importAttendance,
@@ -58,6 +59,8 @@ export default function AdminStudents({ onPrintCards }) {
     }
   }, [schoolId]);
   useEffect(() => { load(); }, [load]);
+  // Another tab saved something, or this tab was opened again: show the latest.
+  useLiveRefresh(load);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();

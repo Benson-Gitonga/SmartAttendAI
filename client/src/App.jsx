@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLiveRefresh } from './lib/liveUpdates';
 import { AuthProvider, useAuth, AUTH_STATUS } from './auth/AuthContext';
 import LoginScreen from './components/LoginScreen';
 import { usePublicRoute } from './components/auth/publicRoute';
@@ -87,6 +88,8 @@ function TeacherApp() {
     setRefreshKey((k) => k + 1);
   }, [username, signOut]);
   useEffect(() => { if (online) syncClasses(); }, [online, syncClasses]);
+  // The school admin changed a class in another tab: download the classes again.
+  useLiveRefresh(syncClasses, { enabled: online });
 
   const loadClasses = useCallback(async () => {
     const list = await getClasses({ ownerUsername: user?.username, assignedOnly: true });

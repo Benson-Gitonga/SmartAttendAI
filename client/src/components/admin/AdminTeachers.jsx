@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useLiveRefresh } from '../../lib/liveUpdates';
 import { useAuth } from '../../auth/AuthContext';
 import { getTeachers, inviteTeacher, newTeacherCode, setTeacherEnabled } from '../../services/adminService';
 import { inviteMessage, shareLinks, joinLink } from '../../lib/inviteMessage';
@@ -44,6 +45,8 @@ export default function AdminTeachers({ onOpenClass }) {
   }, [schoolId]);
 
   useEffect(() => { load(); }, [load]);
+  // Another tab saved something, or this tab was opened again: show the latest.
+  useLiveRefresh(load);
 
   async function giveNewCode(teacher) {
     try {

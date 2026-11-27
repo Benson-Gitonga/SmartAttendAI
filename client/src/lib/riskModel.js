@@ -179,6 +179,24 @@ export function recordedSchoolDays(history) {
   return history.filter((r) => isSchoolDay(r.date) && r.status).length;
 }
 
+/**
+ * The day to assess risk as of: today, or, when the class's records stop
+ * earlier (past attendance uploaded from a CSV, or a school back after a
+ * break), the day after its last record. Without this, every day between the
+ * last record and today counts as missed, and a whole class uploaded up to
+ * July shows red in November.
+ *
+ * @param {Array<{date: string}>} records  the class's (or student's) attendance
+ * @param {string} today  'YYYY-MM-DD'
+ */
+export function assessmentDate(records, today = toISO(new Date())) {
+  let last = null;
+  for (const r of records ?? []) if (r?.date && r.date < today && (last === null || r.date > last)) last = r.date;
+  // Records from today are fine as they are: today is the exclusive bound.
+  if ((records ?? []).some((r) => r?.date === today)) return today;
+  return last ? addDays(last, 1) : today;
+}
+
 /** Below this many recorded school days the risk score is not shown. */
 export const MIN_ASSESSABLE_DAYS = 8;
 

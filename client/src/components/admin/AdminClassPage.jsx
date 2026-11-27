@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLiveRefresh } from '../../lib/liveUpdates';
 import { useAuth } from '../../auth/AuthContext';
 import { getClassRegister, saveClassRegister, getTeachers, updateClass } from '../../services/adminService';
 import { todayISO } from '../../db/database';
@@ -67,6 +68,8 @@ export default function AdminClassPage({ classGroupId, onTitle }) {
   }, [classGroupId, date, schoolId, onTitle]);
 
   useEffect(() => { load(); }, [load]);
+  // Another tab saved something, or this tab was opened again: show the latest.
+  useLiveRefresh(load);
   useEffect(() => { writeAdminDate(date); }, [date]);
 
   // A draft only counts while it differs from what the server has.

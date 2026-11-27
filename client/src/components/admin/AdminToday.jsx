@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLiveRefresh } from '../../lib/liveUpdates';
 import { useAuth } from '../../auth/AuthContext';
 import { getRegisterBoard, getTeachers } from '../../services/adminService';
 import { todayISO } from '../../db/database';
@@ -54,6 +55,8 @@ export default function AdminToday({ onOpenClass, onGo }) {
   }, [schoolId, date]);
 
   useEffect(() => { load(); }, [load]);
+  // Another tab saved something, or this tab was opened again: show the latest.
+  useLiveRefresh(load);
 
   const counts = useMemo(
     () => Object.fromEntries(FILTERS.map((f) => [f.id, (board?.classes ?? []).filter(f.test).length])),
@@ -103,7 +106,15 @@ export default function AdminToday({ onOpenClass, onGo }) {
               <li key={step.id} className={step.done ? 'is-done' : undefined}>
                 <span className="ad-setup__mark" aria-hidden="true">{step.done ? '✓' : ''}</span>
                 <span className="ad-setup__label">{step.label}</span>
-                {!step.done && <button type="button" className="sys-btn sys-btn--secondary sys-btn--sm" onClick={() => onGo?.(step.go)}>Open</button>}
+                {/* A finished step can still be reopened to fix a mistake (wrong form, stream, teacher...). */}
+                <button
+                  type="button"
+                  className={`sys-btn sys-btn--sm ${step.done ? 'sys-btn--ghost' : 'sys-btn--secondary'}`}
+                  onClick={() => onGo?.(step.go)}
+                  aria-label={step.done ? `Edit: ${step.label}` : undefined}
+                >
+                  {step.done ? 'Edit' : 'Open'}
+                </button>
               </li>
             ))}
           </ol>
@@ -112,11 +123,14 @@ export default function AdminToday({ onOpenClass, onGo }) {
 
       {t && board.classes.length > 0 && (
         <dl className="ad-stats">
-          <div><dt>Registers taken</dt><dd>{t.done} <span>of {t.classes}</span></dd></div>
+          <div>
+            <dt>Registers taken</dt><dd>{t.done} <span>of {t.classes}</span></dd>
+            <div className="ad-stats__bar" aria-hidden="true"><i style={{ width: `${t.classes ? (t.done / t.classes) * 100 : 0}%` }} /></div>
+          </div>
           <div><dt>Attendance</dt><dd>{percent(t.attendanceRate)}</dd></div>
-          <div><dt>Present</dt><dd>{t.present}</dd></div>
-          <div><dt>Absent</dt><dd>{t.absent}</dd></div>
-          <div><dt>Not marked yet</dt><dd>{t.unmarked}</dd></div>
+          <div className={t.present ? 'ad-stats--ok' : undefined}><dt>Present</dt><dd>{t.present}</dd></div>
+          <div className={t.absent ? 'ad-stats--danger' : undefined}><dt>Absent</dt><dd>{t.absent}</dd></div>
+          <div className={t.unmarked ? 'ad-stats--warn' : undefined}><dt>Not marked yet</dt><dd>{t.unmarked}</dd></div>
         </dl>
       )}
 

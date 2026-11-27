@@ -6,6 +6,7 @@ import {
   riskInsights,
   isAssessable,
   toISO,
+  assessmentDate,
 } from '../lib/riskModel';
 import Avatar from './Avatar';
 import FollowUpCard from './FollowUpCard';
@@ -164,8 +165,9 @@ export default function StudentProfile({ studentId, className, onOpenDay }) {
   }, [studentId, followUpTick]);
 
   const model = useMemo(() => {
-    const asOf = toISO(new Date());
     const rows = history.map((r) => ({ date: r.date, status: r.status, reason: r.reason }));
+    // Up to the last register, so uploaded past attendance is scored as of when it ends.
+    const asOf = assessmentDate(rows, toISO(new Date()));
     const features = computeFeatures(rows, asOf);
     const risk = scoreRiskML(rows, asOf);
     const insights = riskInsights(rows, features, risk, asOf);
