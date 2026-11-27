@@ -17,7 +17,7 @@
  */
 import { openDatabase } from './index.js';
 import { DEMO_SCHOOL, DEMO_CLASS, DEMO_STUDENTS, DEMO_PASSWORD } from './seed.js';
-import { upsertClassGroup, upsertStudent } from './repository.js';
+import { upsertClassGroup, upsertStudent, upsertCard, generateCardUid } from './repository.js';
 import { hashPassword } from '../auth/systemAdminAuth.js';
 
 const HISTORY_DAYS = 92; // about three months
@@ -36,6 +36,7 @@ const EXTRA_TEACHERS = [
   { email: 'g.njoroge@kibera.ac.ke', full_name: 'Grace Njoroge', job_title: 'Class teacher, Form 1 A' },
   { email: 'j.mutai@kibera.ac.ke', full_name: 'James Mutai', job_title: 'Class teacher, Form 2 C' },
   { email: 'p.kamau@kibera.ac.ke', full_name: 'Peter Kamau', job_title: 'Class teacher, Form 4 D' },
+  { email: 'hdbarot40@gmail.com', full_name: 'H. Barot', job_title: 'Class teacher, Form 3 A' },
 ];
 
 const EXTRA_CLASSES = [
@@ -79,6 +80,21 @@ const EXTRA_CLASSES = [
       ['stu-form4d-006', '4D/006', 'Hellen Wanjala', 'sick'],
       ['stu-form4d-007', '4D/007', 'Isaac Barasa', 'steady'],
       ['stu-form4d-008', '4D/008', 'Lucy Muthoni', 'steady'],
+    ],
+  },
+  {
+    classGroupId: 'class-form3a-001', grade: 'Form 3', stream: 'A', teacher: 'hdbarot40@gmail.com',
+    students: [
+      ['stu-form3a-001', '3A/001', 'Ann Wangari', 'steady'],
+      ['stu-form3a-002', '3A/002', 'Ben Otieno', 'steady'],
+      ['stu-form3a-003', '3A/003', 'Cyrus Langat', 'mondays'],
+      ['stu-form3a-004', '3A/004', 'Dorcas Mumbua', 'steady'],
+      ['stu-form3a-005', '3A/005', 'Eric Nyaga', 'sick'],
+      ['stu-form3a-006', '3A/006', 'Fiona Awino', 'steady'],
+      ['stu-form3a-007', '3A/007', 'Gideon Rotich', 'declining'],
+      ['stu-form3a-008', '3A/008', 'Halima Yusuf', 'wobbling'],
+      ['stu-form3a-009', '3A/009', 'Ian Kimani', 'steady'],
+      ['stu-form3a-010', '3A/010', 'Joy Chelangat', 'steady'],
     ],
   },
 ];
@@ -226,6 +242,18 @@ function seedExtraClasses(db) {
         upsertStudent(db, { studentId, classGroupId: cls.classGroupId, admissionNo, fullName, enrolledAt: '2026-01-06' });
       }
     }
+  }
+
+  // Every demo student needs a card number, or their printed ID has no barcode
+  // or QR code. Fills in only the ones missing a card, so reissued cards stay.
+  const missingCard = db.prepare(
+    `SELECT st.student_id AS studentId
+       FROM students st JOIN class_groups c ON c.class_group_id = st.class_group_id
+      WHERE c.school_id = ? AND st.active = 1
+        AND NOT EXISTS (SELECT 1 FROM rfid_cards r WHERE r.student_id = st.student_id AND r.active = 1)`
+  );
+  for (const { studentId } of missingCard.all(DEMO_SCHOOL.school_id)) {
+    upsertCard(db, { cardUid: generateCardUid(db), studentId });
   }
 }
 

@@ -57,7 +57,7 @@ function RateChart({ days, onOpenDay }) {
             >
               {d.rate != null && (
                 <div
-                  className={`ratechart__bar${d.rate < 0.85 ? ' ratechart__bar--low' : ''}`}
+                  className={`ratechart__bar${d.rate < 0.8 ? ' ratechart__bar--low' : d.rate < 0.9 ? ' ratechart__bar--fair' : ''}`}
                   style={{ height: `${Math.max(d.rate * 100, 2)}%` }}
                 />
               )}

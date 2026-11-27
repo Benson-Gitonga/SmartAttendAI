@@ -29,7 +29,7 @@ test('fills three months for the demo school, flags some students, and is safe t
 
   assert.equal(db.prepare(`SELECT status FROM attendance_events WHERE student_id = 'stu-form3b-001' AND date = '2026-10-19'`).get().status, 'absent');
   assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM sync_queue`).get().n, 0, 'demo rows never go to the cloud');
-  assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM class_groups WHERE school_id = 'school-kibera-001'`).get().n, 4);
+  assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM class_groups WHERE school_id = 'school-kibera-001'`).get().n, 5);
 
   db.close();
 });
