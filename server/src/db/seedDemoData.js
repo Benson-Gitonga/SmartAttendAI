@@ -250,7 +250,7 @@ function seedExtraClasses(db) {
     `SELECT st.student_id AS studentId
        FROM students st JOIN class_groups c ON c.class_group_id = st.class_group_id
       WHERE c.school_id = ? AND st.active = 1
-        AND NOT EXISTS (SELECT 1 FROM rfid_cards r WHERE r.student_id = st.student_id AND r.active = 1)`
+        AND NOT EXISTS (SELECT 1 FROM id_cards r WHERE r.student_id = st.student_id AND r.active = 1)`
   );
   for (const { studentId } of missingCard.all(DEMO_SCHOOL.school_id)) {
     upsertCard(db, { cardUid: generateCardUid(db), studentId });
