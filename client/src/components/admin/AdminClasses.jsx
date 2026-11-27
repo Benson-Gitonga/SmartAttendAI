@@ -114,9 +114,14 @@ export default function AdminClasses({ onOpenClass, onPrintCards }) {
               <tr><td colSpan={4} className="sys-table__empty">No classes match “{query.trim()}”.</td></tr>
             )}
             {visible.map((c) => (
-              <tr key={c.classGroupId} className="is-static">
+              <tr
+                key={c.classGroupId}
+                className="ad-classes__row"
+                // The whole row opens the class; its buttons and teacher picker do their own thing.
+                onClick={(e) => { if (!e.target.closest('button, select, a, input')) onOpenClass(c.classGroupId); }}
+              >
                 <td data-label="Class">
-                  <button type="button" className="sys-table__name" onClick={() => onOpenClass(c.classGroupId)}>{classLabel(c)}</button>
+                  <button type="button" className="ad-classes__name" onClick={() => onOpenClass(c.classGroupId)}>{classLabel(c)}</button>
                   <div className="sys-table__sub">
                     Academic year {c.academicYear}
                     <span className="ad-classes__count-m"> · {plural(c.studentCount ?? 0, 'student')}</span>
@@ -140,8 +145,8 @@ export default function AdminClasses({ onOpenClass, onPrintCards }) {
                     Add students
                   </button>
                   <button type="button" className="sys-btn sys-btn--secondary sys-btn--sm" onClick={() => setDrawer(c)} aria-label={`Edit ${classLabel(c)}`}>Edit</button>
-                  <button type="button" className="sys-btn sys-btn--ghost sys-btn--sm" onClick={() => onOpenClass(c.classGroupId)} aria-label={`Open ${classLabel(c)}`}>
-                    Register <ArrowRightIcon size={14} />
+                  <button type="button" className="ad-classes__open" onClick={() => onOpenClass(c.classGroupId)} aria-label={`Open ${classLabel(c)}`}>
+                    <ArrowRightIcon size={16} />
                   </button>
                 </td>
               </tr>

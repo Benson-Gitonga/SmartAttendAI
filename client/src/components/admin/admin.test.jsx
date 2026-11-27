@@ -181,6 +181,19 @@ describe('AdminClasses', () => {
     expect(api.deleteClass).toHaveBeenCalledWith('class-3b', { students: 'move', moveTo: 'class-4b' });
   });
 
+  it('opens a class by clicking anywhere on its row, but not from its buttons', async () => {
+    const user = userEvent.setup();
+    const onOpenClass = jest.fn();
+    api.getSchoolClasses.mockResolvedValue(classes);
+    render(<AdminClasses onOpenClass={onOpenClass} />);
+    const row = (await screen.findByRole('button', { name: 'Form 4 B' })).closest('tr');
+    await user.click(row.querySelector('td.sys-num'));
+    expect(onOpenClass).toHaveBeenCalledWith('class-4b');
+    onOpenClass.mockClear();
+    await user.click(within(row).getByRole('button', { name: 'Edit Form 4 B' }));
+    expect(onOpenClass).not.toHaveBeenCalled();
+  });
+
   it('imports a CSV class list straight into a class', async () => {
     const user = userEvent.setup();
     api.getSchoolClasses.mockResolvedValue(classes);
@@ -254,6 +267,20 @@ describe('AdminClassPage, taking or correcting a register', () => {
     const choose = screen.getByRole('dialog', { name: 'Add students to Form 3 B' });
     await user.click(within(choose).getByRole('button', { name: /Import a class list/ }));
     expect(screen.getByRole('dialog', { name: 'Import students into Form 3 B' })).toBeInTheDocument();
+  });
+
+  it('clears unsaved marks when you click anywhere but a mark button', async () => {
+    const user = userEvent.setup();
+    api.getClassRegister.mockResolvedValue(register());
+    render(<AdminClassPage classGroupId="class-3b" />);
+    await user.click(await screen.findByRole('button', { name: 'Absent: Brian Kamau' }));
+    // Marking more students keeps the marks.
+    await user.click(screen.getByRole('button', { name: 'Present: Brian Kamau' }));
+    expect(screen.getByText(/1 change/)).toBeInTheDocument();
+    // Any other click, even on a student's name, undoes them.
+    await user.click(screen.getByText('Brian Kamau'));
+    expect(screen.queryByText(/1 change/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Present: Brian Kamau' })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('marks students and saves with a reason', async () => {

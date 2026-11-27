@@ -84,6 +84,22 @@ export default function AdminClassPage({ classGroupId, onTitle, onPrintCards }) 
     return !st.mark || d.status !== st.mark.status || (d.status === 'absent' && (d.absenceReason ?? null) !== (st.mark.absenceReason ?? null));
   }), [data, drafts]);
 
+  // Clicking anywhere other than a mark button undoes the unsaved marks,
+  // the same as pressing Discard.
+  const hasChanges = changes.length > 0;
+  useEffect(() => {
+    if (!hasChanges || confirming) return undefined;
+    const onDown = (e) => {
+      if (!(e.target instanceof Element)) return;
+      // Only the mark buttons, the reason picker, the save bar and the save dialog keep them.
+      if (e.target.closest('.ad-seg, .reason-select, .savebar, .ad-register-summary button, [role="dialog"], .sa-dialog-backdrop')) return;
+      setDrafts({});
+      showToast('Unsaved marks cleared');
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [hasChanges, confirming]);
+
   const setMark = (st, status) => setDrafts((all) => ({
     ...all,
     [st.studentId]: { status, absenceReason: status === 'absent' ? (all[st.studentId]?.absenceReason ?? st.mark?.absenceReason ?? null) : null },
@@ -172,7 +188,7 @@ export default function AdminClassPage({ classGroupId, onTitle, onPrintCards }) 
           <p className="ad-empty__text">Add students to this class on the Students page.</p>
         </div>
       ) : (
-        <div className="panel">
+        <div className="panel ad-register-panel">
           <div className="panel__toolbar">
             <div className="search">
               <SearchIcon size={16} />

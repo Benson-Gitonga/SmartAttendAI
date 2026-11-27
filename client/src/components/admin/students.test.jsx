@@ -50,7 +50,7 @@ describe('AdminStudents', () => {
     const panel = screen.getByRole('dialog', { name: 'Add student' });
     await user.type(within(panel).getByLabelText('Full name'), 'Cynthia Achieng');
     await user.selectOptions(within(panel).getByLabelText('Class'), 'class-2');
-    await user.type(within(panel).getByLabelText(/Guardian phone/), '0733 445 566');
+    await user.type(within(panel).getByLabelText(/^Phone/), '0733 445 566');
     await user.click(within(panel).getByRole('button', { name: 'Add student' }));
     expect(api.enrolStudent).toHaveBeenCalledWith('class-2', expect.objectContaining({ fullName: 'Cynthia Achieng', guardianPhone: '0733445566' }));
   });
@@ -62,7 +62,7 @@ describe('AdminStudents', () => {
     await user.click(screen.getByRole('button', { name: 'Add student' }));
     const panel = screen.getByRole('dialog', { name: 'Add student' });
     await user.type(within(panel).getByLabelText('Full name'), 'Cynthia Achieng');
-    await user.type(within(panel).getByLabelText(/Guardian phone/), '123');
+    await user.type(within(panel).getByLabelText(/^Phone/), '123');
     await user.click(within(panel).getByRole('button', { name: 'Add student' }));
     expect(within(panel).getByText(/Kenyan mobile number/)).toBeInTheDocument();
     expect(api.enrolStudent).not.toHaveBeenCalled();
@@ -75,8 +75,13 @@ describe('AdminStudents', () => {
     await user.click(await screen.findByRole('button', { name: 'Amina Hassan' }));
     const panel = screen.getByRole('dialog', { name: 'Amina Hassan' });
     await user.selectOptions(within(panel).getByLabelText('Class'), 'class-2');
-    expect(within(panel).getByText(/Saving moves the student/)).toBeInTheDocument();
+    expect(within(panel).getByText(/Saving moves Amina to Form 2/)).toBeInTheDocument();
     await user.click(within(panel).getByRole('button', { name: 'Save changes' }));
+    // Asks first, listing the change.
+    const confirm = screen.getByRole('dialog', { name: 'Save changes to Amina Hassan?' });
+    expect(confirm).toHaveTextContent('Form 2');
+    expect(api.updateStudent).not.toHaveBeenCalled();
+    await user.click(within(confirm).getByRole('button', { name: 'Yes, save changes' }));
     expect(api.updateStudent).toHaveBeenCalledWith('stu-1', { classGroupId: 'class-2' });
   });
 
@@ -89,7 +94,7 @@ describe('AdminStudents', () => {
     const dialog = screen.getByRole('dialog', { name: 'Remove Amina Hassan?' });
     expect(dialog).toHaveTextContent('Remove Amina Hassan?');
     expect(api.updateStudent).not.toHaveBeenCalled();
-    await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Yes, remove' }));
     expect(api.updateStudent).toHaveBeenCalledWith('stu-1', { active: false });
   });
 
