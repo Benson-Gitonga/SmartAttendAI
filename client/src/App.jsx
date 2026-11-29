@@ -10,6 +10,7 @@ import ClassSwitcher from './components/ClassSwitcher';
 import AttendanceForm from './components/AttendanceForm';
 import Heatmap from './components/Heatmap';
 import Alerts from './components/Alerts';
+import AtRiskCounter from './components/AtRiskCounter';
 import Dashboard from './components/Dashboard';
 import StudentProfile from './components/StudentProfile';
 import BottomNav from './components/BottomNav';
@@ -55,6 +56,8 @@ function TeacherApp() {
   const [route, navigate] = useHashRoute();
 
   const [refreshKey, setRefreshKey] = useState(0);
+  // Students on the class's At-risk list, for the red count in the menu.
+  const [atRisk, setAtRisk] = useState(0);
   const [pending, setPending] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
@@ -293,6 +296,7 @@ function TeacherApp() {
         online={online}
         pending={pending}
         registerStatus={registerStatus}
+        alertCount={atRisk}
         onAccount={() => setSheetOpen(true)}
       />
       <div className="app">
@@ -304,8 +308,9 @@ function TeacherApp() {
         />
         <div className="app__scroll">{body}</div>
 
-        <BottomNav active={tab} onChange={goTab} role={role} registerStatus={registerStatus} />
+        <BottomNav active={tab} onChange={goTab} role={role} registerStatus={registerStatus} alertCount={atRisk} />
       </div>
+      {activeClassId && <AtRiskCounter key={`${activeClassId}-${refreshKey}`} classGroupId={activeClassId} onCount={setAtRisk} />}
       <Toaster />
 
       {switcherOpen && (

@@ -9,6 +9,12 @@ describe('At-risk count in the menu', () => {
     expect(within(item).getByLabelText('4 at risk')).toHaveTextContent('4');
   });
 
+  it('shows the count on At-risk Students for a teacher too', () => {
+    render(<SideNav active="dashboard" onChange={jest.fn()} role="teacher" alertCount={2} />);
+    const item = screen.getByRole('button', { name: /At-risk Students/ });
+    expect(within(item).getByLabelText('2 at risk')).toHaveTextContent('2');
+  });
+
   it('shows nothing when no student is at risk', () => {
     render(<SideNav active="today" onChange={jest.fn()} role="admin" alertCount={0} />);
     expect(screen.queryByLabelText(/at risk$/)).not.toBeInTheDocument();
