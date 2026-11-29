@@ -29,6 +29,7 @@ COPY --from=client /client/dist /app/client/dist
 ENV NODE_ENV=production \
     CLIENT_DIST=/app/client/dist \
     DB_PATH=/data/smartattend.db \
+    DEMO_DATA=false \
     PORT=3000
 EXPOSE 3000
 

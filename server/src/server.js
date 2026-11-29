@@ -4,11 +4,15 @@ import { getDb, closeDb } from './db/index.js';
 import { seed, removeDemoData } from './db/seed.js';
 import { seedDemoData } from './db/seedDemoData.js';
 import { createApp } from './app.js';
+import { resetDatabaseOnce } from './db/resetOnce.js';
 import { createMailer } from './mail/mailer.js';
 import { startDailyBackups } from './db/backup.js';
 import { dirname, join } from 'node:path';
 
 const db = getDb();
+// A one-time wipe so the live system starts fresh (backed up first; see resetOnce.js).
+const reset = resetDatabaseOnce(db, { dbPath: config.dbPath, production: process.env.NODE_ENV === 'production' });
+if (reset) console.log(`  Database cleared once: ${reset.rows} rows removed, backup at ${reset.backup}`);
 let demo = null;
 let demoRemoved = 0;
 if (config.demoData) {
