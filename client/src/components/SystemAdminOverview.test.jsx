@@ -12,6 +12,7 @@ jest.mock('../services/systemAdminService', () => ({
   getSchoolInvites: jest.fn(),
   createSchoolInvite: jest.fn(),
   revokeSchoolInvite: jest.fn(),
+  emailSchoolInvite: jest.fn(),
 }));
 const mockSignOut = jest.fn();
 jest.mock('../auth/AuthContext', () => ({
@@ -246,8 +247,60 @@ describe('SystemAdminOverview', () => {
 
     expect(service.createSchoolInvite).toHaveBeenCalledWith({ schoolName: 'Benson Secondary School', email: 'principal@benson.ac.ke', note: '' });
     expect(await screen.findByLabelText('Invite code')).toHaveTextContent('K7QM-4XPA');
-    expect(screen.getByRole('link', { name: 'WhatsApp' }).getAttribute('href')).toContain(encodeURIComponent('#/join/K7QM-4XPA'));
     expect(service.getSchoolInvites).toHaveBeenCalledTimes(2);
+  });
+
+  const issueInvite = async (user, invite) => {
+    service.createSchoolInvite.mockResolvedValue({ id: 1, code: 'K7QM-4XPA', expiresAt: '2026-11-18T00:00:00Z', email: null, schoolName: null, ...invite });
+    render(<SystemAdminOverview />);
+    await user.click(await screen.findByRole('button', { name: /Invite a school/ }));
+    await user.click(screen.getByRole('button', { name: 'Create invite code' }));
+    await screen.findByLabelText('Invite code');
+  };
+
+  it('Email asks for the address and sends the code from SmartAttend', async () => {
+    const user = userEvent.setup();
+    service.emailSchoolInvite.mockResolvedValue({ sent: true, to: 'head@moi.ac.ke' });
+    await issueInvite(user);
+    await user.click(screen.getByRole('button', { name: 'Email' }));
+    const send = screen.getByRole('button', { name: 'Send email' });
+    expect(send).toBeDisabled();
+    await user.type(screen.getByLabelText('Send to'), 'head@moi.ac.ke');
+    await user.click(send);
+    expect(service.emailSchoolInvite).toHaveBeenCalledWith(1, { code: 'K7QM-4XPA', email: 'head@moi.ac.ke' });
+    expect(await screen.findByText('Sent to head@moi.ac.ke.')).toBeInTheDocument();
+  });
+
+  it('Email is filled in, and fixed, when the invite is for one address', async () => {
+    const user = userEvent.setup();
+    await issueInvite(user, { email: 'principal@benson.ac.ke' });
+    await user.click(screen.getByRole('button', { name: 'Email' }));
+    expect(screen.getByLabelText('Send to')).toHaveValue('principal@benson.ac.ke');
+    expect(screen.getByLabelText('Send to')).toHaveAttribute('readonly');
+  });
+
+  it('shows why an email could not be sent', async () => {
+    const user = userEvent.setup();
+    service.emailSchoolInvite.mockRejectedValue(new Error('The email could not be sent.'));
+    await issueInvite(user);
+    await user.click(screen.getByRole('button', { name: 'Email' }));
+    await user.type(screen.getByLabelText('Send to'), 'head@moi.ac.ke{Enter}');
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not be sent');
+    expect(screen.getByLabelText('Invite code')).toBeInTheDocument(); // Enter did not close the dialog
+  });
+
+  it('WhatsApp and SMS ask for a number and open with it filled in', async () => {
+    const user = userEvent.setup();
+    await issueInvite(user);
+    await user.click(screen.getByRole('button', { name: 'WhatsApp' }));
+    expect(screen.getByRole('button', { name: 'Open WhatsApp' })).toBeDisabled();
+    await user.type(screen.getByLabelText('Their phone number'), '0712 345 678');
+    const wa = screen.getByRole('link', { name: 'Open WhatsApp' }).getAttribute('href');
+    expect(wa).toMatch(/^https:\/\/wa\.me\/254712345678\?text=/);
+    expect(wa).toContain(encodeURIComponent('#/join/K7QM-4XPA'));
+
+    await user.click(screen.getByRole('button', { name: 'SMS' }));
+    expect(screen.getByRole('link', { name: 'Open SMS' }).getAttribute('href')).toMatch(/^sms:0712 345 678\?&body=/);
   });
 
   it('lists invite codes and cancels one that is still waiting', async () => {

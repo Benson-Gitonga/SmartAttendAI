@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { createSchoolInvite, revokeSchoolInvite } from '../services/systemAdminService';
-import { schoolInviteMessage, shareLinks, joinLink } from '../lib/inviteMessage';
+import { createSchoolInvite, emailSchoolInvite, revokeSchoolInvite } from '../services/systemAdminService';
+import { schoolInviteMessage, shareLinks, joinLink, internationalPhone } from '../lib/inviteMessage';
 import { showToast } from '../lib/toast';
 import ConfirmDialog from './ConfirmDialog';
 import { MailIcon, CheckCircleIcon, XCircleIcon } from './icons';
@@ -130,7 +130,7 @@ export function InviteSchoolDialog({ onClose, onCreated, onUnauthorized }) {
     }
   }
 
-  if (issued) return <IssuedInviteDialog invite={issued} onClose={onClose} />;
+  if (issued) return <IssuedInviteDialog invite={issued} onClose={onClose} onUnauthorized={onUnauthorized} />;
 
   return (
     <ConfirmDialog
@@ -163,10 +163,70 @@ export function InviteSchoolDialog({ onClose, onCreated, onUnauthorized }) {
   );
 }
 
-/** The new code, shown once, with WhatsApp, SMS, email and copy. */
-function IssuedInviteDialog({ invite, onClose }) {
+const CHANNELS = [
+  { key: 'whatsapp', label: 'WhatsApp' },
+  { key: 'sms', label: 'SMS' },
+  { key: 'email', label: 'Email' },
+];
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** 0712 345 678, +254 712 345 678 and the like: 10 to 15 digits once written as 254... */
+const isPhone = (value) => /^\d{10,15}$/.test(internationalPhone(value));
+
+/**
+ * The new code, shown once. WhatsApp, SMS and Email each open a box below
+ * them asking where to send it. Email goes out from SmartAttend straight
+ * away; WhatsApp and SMS open the app on this device with the number and
+ * message filled in, ready to send (SmartAttend has no SMS or WhatsApp
+ * account of its own).
+ */
+function IssuedInviteDialog({ invite, onClose, onUnauthorized }) {
+  const [channel, setChannel] = useState(null);
+  const [email, setEmail] = useState(invite.email ?? '');
+  const [phone, setPhone] = useState('');
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState(null);
+  const [sentTo, setSentTo] = useState(null);
+
   const message = schoolInviteMessage(invite);
-  const links = shareLinks({ email: invite.email, subject: 'Set up your school on SmartAttend', message });
+  const links = shareLinks({ phone, email, subject: 'Set up your school on SmartAttend', message });
+  const emailOk = EMAIL_RE.test(email.trim());
+  const phoneOk = isPhone(phone);
+  const appName = channel === 'whatsapp' ? 'WhatsApp' : 'your messages app';
+  const openLabel = channel === 'whatsapp' ? 'Open WhatsApp' : 'Open SMS';
+
+  function pick(key) {
+    setChannel((current) => (current === key ? null : key));
+    setSendError(null);
+  }
+
+  async function sendEmail() {
+    if (!emailOk || sending) return;
+    setSending(true);
+    setSendError(null);
+    try {
+      const { to } = await emailSchoolInvite(invite.id, { code: invite.code, email });
+      setSentTo(to);
+      showToast(`Invite sent to ${to}`);
+    } catch (err) {
+      if (onUnauthorized?.(err)) return;
+      setSendError(err.message ?? 'Could not send the email');
+    } finally {
+      setSending(false);
+    }
+  }
+
+  function openApp() {
+    if (!phoneOk) return;
+    window.open(links[channel], channel === 'whatsapp' ? '_blank' : '_self', 'noreferrer');
+  }
+
+  // The dialog is a form whose submit means "Done", so Enter in a box here sends instead.
+  const onEnter = (action) => (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    action();
+  };
 
   async function copy(text, what) {
     try {
@@ -179,7 +239,7 @@ function IssuedInviteDialog({ invite, onClose }) {
 
   return (
     <ConfirmDialog
-      tone="success"
+      tone="primary"
       Icon={CheckCircleIcon}
       title="Invite code ready"
       body="Send it now. This is the only time the code is shown. It works once, for 7 days."
@@ -189,12 +249,86 @@ function IssuedInviteDialog({ invite, onClose }) {
       onConfirm={onClose}
     >
       <p className="sys-invite-code" aria-label="Invite code">{invite.code}</p>
-      <div className="ad-share">
-        <a className="ad-share__btn ad-share__btn--wa" href={links.whatsapp} target="_blank" rel="noreferrer">WhatsApp</a>
-        <a className="ad-share__btn" href={links.sms}>SMS</a>
-        <a className="ad-share__btn" href={links.email}>Email</a>
-        <button type="button" className="ad-share__btn" onClick={() => copy(joinLink(invite.code), 'Link')}>Copy link</button>
-        <button type="button" className="ad-share__btn" onClick={() => copy(invite.code, 'Code')}>Copy code</button>
+      <div className="sys-share" role="group" aria-label="Send the code by">
+        {CHANNELS.map((c) => (
+          <button
+            key={c.key}
+            type="button"
+            className="sys-share__btn"
+            aria-pressed={channel === c.key}
+            aria-expanded={channel === c.key}
+            aria-controls="sys-share-panel"
+            onClick={() => pick(c.key)}
+          >
+            {c.label}
+          </button>
+        ))}
+      </div>
+
+      {channel === 'email' && (
+        <div className="sys-share__panel" id="sys-share-panel">
+          <label className="sa-field__label" htmlFor="sys-share-email">Send to</label>
+          <div className="sys-share__row">
+            <input
+              id="sys-share-email"
+              className="sa-field__input"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              placeholder="principal@school.ac.ke"
+              value={email}
+              readOnly={Boolean(invite.email)}
+              onChange={(e) => { setEmail(e.target.value); setSentTo(null); }}
+              onKeyDown={onEnter(sendEmail)}
+              maxLength={254}
+              autoFocus
+            />
+            <button type="button" className="sys-share__send" onClick={sendEmail} disabled={!emailOk || sending}>
+              {sending ? 'Sending…' : sentTo ? 'Send again' : 'Send email'}
+            </button>
+          </div>
+          {invite.email && <p className="sys-share__hint">This code only works for this email.</p>}
+          {sentTo && !sendError && <p className="sys-share__hint sys-share__hint--ok" role="status">Sent to {sentTo}.</p>}
+          {sendError && <p className="sys-share__hint sys-share__hint--error" role="alert">{sendError}</p>}
+        </div>
+      )}
+
+      {(channel === 'whatsapp' || channel === 'sms') && (
+        <div className="sys-share__panel" id="sys-share-panel">
+          <label className="sa-field__label" htmlFor="sys-share-phone">Their phone number</label>
+          <div className="sys-share__row">
+            <input
+              id="sys-share-phone"
+              className="sa-field__input"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder="0712 345 678"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              onKeyDown={onEnter(openApp)}
+              maxLength={20}
+              autoFocus
+            />
+            {phoneOk ? (
+              <a
+                className="sys-share__send"
+                href={links[channel]}
+                {...(channel === 'whatsapp' ? { target: '_blank', rel: 'noreferrer' } : {})}
+              >
+                {openLabel}
+              </a>
+            ) : (
+              <button type="button" className="sys-share__send" disabled>{openLabel}</button>
+            )}
+          </div>
+          <p className="sys-share__hint">Opens {appName} with the number and message filled in. Press send there.</p>
+        </div>
+      )}
+
+      <div className="sys-share sys-share--copy">
+        <button type="button" className="sys-btn sys-btn--secondary" onClick={() => copy(joinLink(invite.code), 'Link')}>Copy link</button>
+        <button type="button" className="sys-btn sys-btn--secondary" onClick={() => copy(invite.code, 'Code')}>Copy code</button>
       </div>
     </ConfirmDialog>
   );

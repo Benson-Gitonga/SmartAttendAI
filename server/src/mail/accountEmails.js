@@ -7,7 +7,7 @@
 import { emailLink, EMAIL_TOKEN_TTL_MS } from '../auth/emailTokens.js';
 import { issueEmailToken, getSchool, getSchoolAdmins, findUserForReset } from '../db/repository.js';
 import {
-  confirmApplicationEmail, schoolApprovedEmail, schoolRejectedEmail, teacherInviteEmail, passwordResetEmail,
+  confirmApplicationEmail, schoolApprovedEmail, schoolRejectedEmail, teacherInviteEmail, passwordResetEmail, schoolInviteEmail,
 } from './templates.js';
 
 /**
@@ -63,6 +63,11 @@ export function createAccountEmails({ db, mailer, appUrl }) {
     }));
   }
 
+  /** A system admin's school invite code, sent to whoever will set the school up. */
+  function schoolInvite(to, { code, schoolName, expiresAt }) {
+    return send(to, schoolInviteEmail({ schoolName, code, expiresAt, link: `${appUrl}/#/join/${code}` }));
+  }
+
   function passwordReset(user) {
     return send(user.email, passwordResetEmail({ fullName: user.fullName, link: link(user.userId, 'reset') }));
   }
@@ -87,5 +92,5 @@ export function createAccountEmails({ db, mailer, appUrl }) {
     return user.role === 'teacher' ? teacherInvite(user) : schoolApproved(user.schoolId);
   }
 
-  return { applicationConfirmation, schoolApproved, schoolRejected, teacherInvite, passwordReset, passwordHelp };
+  return { applicationConfirmation, schoolApproved, schoolRejected, teacherInvite, schoolInvite, passwordReset, passwordHelp };
 }

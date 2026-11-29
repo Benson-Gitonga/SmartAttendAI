@@ -112,6 +112,22 @@ export async function createSchoolInvite(details = {}) {
   return json;
 }
 
+/**
+ * Email a new invite code straight from SmartAttend. The server keeps only a
+ * hash of the code, so the code goes with the request.
+ * @returns {Promise<{sent: true, to: string}>}
+ */
+export async function emailSchoolInvite(id, { code, email }) {
+  const res = await authorised(`/api/system-admin/school-invites/${encodeURIComponent(id)}/email`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code, email: email?.trim() }),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new SystemAdminError('FAILED', json.error ?? `The server responded ${res.status}.`);
+  return json;
+}
+
 /** Stop an unused invite code from working. */
 export async function revokeSchoolInvite(id) {
   const res = await authorised(`/api/system-admin/school-invites/${encodeURIComponent(id)}/revoke`, { method: 'POST' });

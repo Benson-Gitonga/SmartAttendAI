@@ -4,11 +4,13 @@ import { openDatabase } from '../db/index.js';
 import { createApp } from '../app.js';
 import { testSystemAdminAuth, signInSystemAdmin, testUserAuth, TEST_ADMIN } from '../auth/testing.js';
 import { normalizeCode } from '../auth/setupCodes.js';
+import { createMailer } from '../mail/mailer.js';
 
 let db;
 let server;
 let base;
 let token;
+let mailer;
 
 const send = (method, path, body, headers = {}) =>
   fetch(`${base}${path}`, { method, headers: { 'content-type': 'application/json', ...headers }, body: body && JSON.stringify(body) });
@@ -24,7 +26,8 @@ const registration = (code, overrides = {}) => ({
 
 beforeEach(async () => {
   db = openDatabase(':memory:');
-  server = createApp({ db, logger: false, systemAdminAuth: testSystemAdminAuth(), userAuth: testUserAuth(db) }).listen(0);
+  mailer = createMailer({ quiet: true });
+  server = createApp({ db, logger: false, mailer, appUrl: 'https://app.test', systemAdminAuth: testSystemAdminAuth(), userAuth: testUserAuth(db) }).listen(0);
   await new Promise((r) => server.once('listening', r));
   base = `http://127.0.0.1:${server.address().port}`;
   token = await signInSystemAdmin(base);
@@ -160,5 +163,45 @@ describe('registering a school with an invite code', () => {
     const lookup = await (await fetch(`${base}/api/auth/setup-codes/${teacher.code}`)).json();
     assert.equal(lookup.kind, 'staff');
     assert.equal(lookup.schoolName, 'Benson Secondary School');
+  });
+});
+
+describe('system admin emails a school invite code', () => {
+  const emailInvite = (invite, body) => asSysAdmin('POST', `/api/system-admin/school-invites/${invite.id}/email`, { code: invite.code, ...body });
+
+  test('sends the code and its link to the address given', async () => {
+    const invite = await newInvite({ schoolName: 'Benson Secondary School' });
+    const res = await emailInvite(invite, { email: 'Jane@Benson.ac.ke ' });
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { sent: true, to: 'jane@benson.ac.ke' });
+    const [mail] = mailer.outbox();
+    assert.equal(mail.to, 'jane@benson.ac.ke');
+    assert.equal(mail.subject, 'Set up Benson Secondary School on SmartAttend');
+    assert.equal(mail.link, `https://app.test/#/join/${invite.code}`);
+    assert.match(mail.text, new RegExp(invite.code));
+  });
+
+  test('refuses an address the invite is not for', async () => {
+    const invite = await newInvite({ email: 'jane@benson.ac.ke' });
+    const res = await emailInvite(invite, { email: 'someone@else.ac.ke' });
+    assert.equal(res.status, 400);
+    assert.match((await res.json()).error, /only works for jane@benson\.ac\.ke/);
+    assert.equal(mailer.outbox().length, 0);
+  });
+
+  test('refuses a bad address, a wrong code and a cancelled code', async () => {
+    const invite = await newInvite();
+    assert.equal((await emailInvite(invite, { email: 'not-an-email' })).status, 400);
+    const other = await newInvite();
+    assert.equal((await emailInvite(invite, { code: other.code, email: 'jane@benson.ac.ke' })).status, 404);
+    await asSysAdmin('POST', `/api/system-admin/school-invites/${invite.id}/revoke`);
+    assert.equal((await emailInvite(invite, { email: 'jane@benson.ac.ke' })).status, 410);
+    assert.equal(mailer.outbox().length, 0);
+  });
+
+  test('needs the system admin', async () => {
+    const invite = await newInvite();
+    const res = await send('POST', `/api/system-admin/school-invites/${invite.id}/email`, { code: invite.code, email: 'jane@benson.ac.ke' });
+    assert.equal(res.status, 401);
   });
 });

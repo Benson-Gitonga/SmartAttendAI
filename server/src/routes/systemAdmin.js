@@ -21,8 +21,11 @@ import {
   createSchoolInvite,
   listSchoolInvites,
   revokeSchoolInvite,
+  lookupSchoolInvite,
   findUserByEmail,
 } from '../db/repository.js';
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * @param {object} opts
@@ -158,6 +161,29 @@ export function createSystemAdminRouter({ db, auth, emails }) {
       createdBy: req.systemAdmin.sub,
     });
     res.status(201).json(invite);
+  });
+
+  // Email a new code straight from SmartAttend. The server keeps only the
+  // code's hash, so the dialog that was just shown it sends it back.
+  router.post('/school-invites/:id/email', async (req, res) => {
+    const id = Number(req.params.id);
+    const { code, email } = req.body ?? {};
+    const to = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    if (!to || to.length > 254 || !EMAIL_RE.test(to)) {
+      return res.status(400).json({ error: 'Enter a valid email address.', field: 'email' });
+    }
+    const invite = typeof code === 'string' ? lookupSchoolInvite(db, code) : { state: 'unknown' };
+    if (!Number.isInteger(id) || invite.state === 'unknown' || invite.id !== id) {
+      return res.status(404).json({ error: 'invite not found' });
+    }
+    if (invite.state !== 'ok') return res.status(410).json({ error: 'This code no longer works. Create a new one.' });
+    if (invite.email && invite.email !== to) {
+      return res.status(400).json({ error: `This code only works for ${invite.email}.`, field: 'email' });
+    }
+    const result = await emails.schoolInvite(to, { code, schoolName: invite.schoolName, expiresAt: invite.expiresAt });
+    if (!result.sent) return res.status(502).json({ error: 'The email could not be sent. Try again, or send the code another way.' });
+    logAudit(db, { action: 'school_invite.emailed', actorId: req.systemAdmin.sub, recordId: String(id), detail: { to } });
+    res.json({ sent: true, to });
   });
 
   router.post('/school-invites/:id/revoke', (req, res) => {

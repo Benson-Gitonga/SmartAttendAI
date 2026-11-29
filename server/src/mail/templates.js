@@ -104,6 +104,25 @@ export function teacherInviteEmail({ fullName, schoolName, invitedBy, link }) {
   };
 }
 
+/** The system admin invited someone to set up a new school: the code and its link. */
+export function schoolInviteEmail({ schoolName, code, link, expiresAt }) {
+  const until = new Date(expiresAt).toLocaleDateString('en-KE', { weekday: 'long', day: 'numeric', month: 'long' });
+  return {
+    subject: schoolName ? `Set up ${schoolName} on SmartAttend` : 'Set up your school on SmartAttend',
+    link,
+    ...layout({
+      greeting: 'Hello,',
+      paragraphs: [
+        `You're invited to set up ${schoolName ?? 'your school'} on SmartAttend, where teachers take the class register and see which students are at risk of missing too much school.`,
+        `Open the link below and fill in your school's details. Your school is approved straight away. You can also choose "I have an invite code" on the sign-in page and enter ${code}.`,
+        `The code works once, until ${until}.`,
+      ],
+      button: 'Set up your school',
+      link,
+    }),
+  };
+}
+
 export function passwordResetEmail({ fullName, link }) {
   return {
     subject: 'Reset your SmartAttend password',
