@@ -2023,8 +2023,10 @@ div.followup-badge {
   cursor: pointer;
 }
 .ad-share__btn:hover { background: var(--canvas-in); }
-.ad-share__btn--wa { background: #25d366; border-color: #25d366; color: #fff; }
-.ad-share__btn--wa:hover { background: #1ebe5b; }
+/* WhatsApp, SMS and Email: the system blue, not each app's own colour. */
+.ad-share__btn--send { border-color: var(--accent); color: var(--accent); }
+.ad-share__btn--send:hover { background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.ad-share__btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ad-person__actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line-soft); }
 .ad-person__actions .btn { gap: 6px; }
 .ad-danger-text { color: var(--absent); }

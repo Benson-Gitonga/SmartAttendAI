@@ -262,7 +262,7 @@ function LinkDialog({ issued, schoolName, onClose }) {
 
   return (
     <ConfirmDialog
-      tone="success"
+      tone="primary"
       Icon={CheckCircleIcon}
       title={purpose === 'reset' ? `Password reset for ${teacher.fullName}` : `${teacher.fullName} is invited`}
       body={emailSent ? 'We emailed them a link. You can also send it yourself.' : 'Send them this link.'}
@@ -272,9 +272,9 @@ function LinkDialog({ issued, schoolName, onClose }) {
       onConfirm={onClose}
     >
       <div className="ad-share">
-        <a className="ad-share__btn ad-share__btn--wa" href={links.whatsapp} target="_blank" rel="noreferrer">WhatsApp</a>
-        <a className="ad-share__btn" href={links.sms}>SMS</a>
-        <a className="ad-share__btn" href={links.email}>Email</a>
+        <a className="ad-share__btn ad-share__btn--send" href={links.whatsapp} target="_blank" rel="noreferrer">WhatsApp</a>
+        <a className="ad-share__btn ad-share__btn--send" href={links.sms}>SMS</a>
+        <a className="ad-share__btn ad-share__btn--send" href={links.email}>Email</a>
         <button type="button" className="ad-share__btn" onClick={() => copy(joinLink(code), 'Link')}>Copy link</button>
       </div>
     </ConfirmDialog>
