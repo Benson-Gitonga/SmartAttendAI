@@ -42,7 +42,9 @@ export default function BottomNav({ active, onChange, alertCount = 0, role, regi
         >
           <span className="bottom-nav__pill">
             <Icon size={20} />
-            {id === 'alerts' && alertCount > 0 && <span className="nav-count">{alertCount}</span>}
+            {(id === 'alerts' || id === 'overview') && alertCount > 0 && (
+              <span className="nav-count" aria-label={`${alertCount} at risk`}>{alertCount > 99 ? '99+' : alertCount}</span>
+            )}
             {id === 'attendance' && registerStatus === 'due' && <span className="nav-dot" aria-label="Register due" />}
           </span>
           <span>{short}</span>

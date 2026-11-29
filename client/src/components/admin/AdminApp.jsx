@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../auth/AuthContext';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { useHashRoute } from '../../hooks/useHashRoute';
@@ -18,6 +18,8 @@ import AdminStudents from './AdminStudents';
 import ScanStation from '../ScanStation';
 import StudentIdCards from './StudentIdCards';
 import { LogOutIcon } from '../icons';
+import { getSchoolFlagged } from '../../services/adminService';
+import { useLiveRefresh } from '../../lib/liveUpdates';
 
 const ADMIN_TITLES = {
   today: 'Today',
@@ -45,6 +47,7 @@ export default function AdminApp() {
 
   const tab = ADMIN_TABS.includes(route.tab) ? route.tab : 'today';
   const goTab = useCallback((next) => navigate({ tab: next }), [navigate]);
+  const atRisk = useAtRiskCount(user?.schoolId, tab);
   // Class pages hang off the Classes section whichever page opened them, so
   // "Back" lands on the class list or the page the admin came from.
   const openClass = useCallback((classGroupId) => navigate({ tab, classId: classGroupId }), [navigate, tab]);
@@ -102,6 +105,7 @@ export default function AdminApp() {
       <SideNav
         active={tab}
         onChange={goTab}
+        alertCount={atRisk}
         role="admin"
         user={user}
         online={online}
@@ -110,7 +114,7 @@ export default function AdminApp() {
       <div className="app">
         <TopBar crumbs={crumbs} online={online} onAccount={() => setSheetOpen(true)} />
         <div className="app__scroll">{body}</div>
-        <BottomNav active={tab} onChange={goTab} role="admin" />
+        <BottomNav active={tab} onChange={goTab} role="admin" alertCount={atRisk} />
       </div>
       <Toaster />
 
@@ -139,4 +143,24 @@ export default function AdminApp() {
       )}
     </div>
   );
+}
+
+/**
+ * How many students are on the At-risk list, for the red count in the menu.
+ * Refreshed when the page changes and when another tab saves something.
+ */
+function useAtRiskCount(schoolId, tab) {
+  const [count, setCount] = useState(0);
+  const load = useCallback(async () => {
+    if (!schoolId) return;
+    try {
+      const flagged = await getSchoolFlagged(schoolId);
+      setCount(Array.isArray(flagged) ? flagged.length : 0);
+    } catch {
+      // Offline or the server is down: keep the last count.
+    }
+  }, [schoolId]);
+  useEffect(() => { load(); }, [load, tab]);
+  useLiveRefresh(load);
+  return count;
 }

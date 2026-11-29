@@ -40,7 +40,9 @@ export default function SideNav({
             >
               <Icon size={18} />
               <span>{label}</span>
-              {id === 'alerts' && alertCount > 0 && <span className="nav-count">{alertCount}</span>}
+              {(id === 'alerts' || id === 'overview') && alertCount > 0 && (
+              <span className="nav-count" aria-label={`${alertCount} at risk`}>{alertCount > 99 ? '99+' : alertCount}</span>
+            )}
               {id === 'attendance' && registerStatus === 'due' && <span className="nav-flag nav-flag--due">Due</span>}
               {id === 'attendance' && registerStatus === 'done' && <span className="nav-flag nav-flag--done">Done</span>}
             </button>
