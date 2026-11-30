@@ -5,7 +5,7 @@ import { seed, removeDemoData } from './db/seed.js';
 import { seedDemoData } from './db/seedDemoData.js';
 import { createApp } from './app.js';
 import { resetDatabaseOnce } from './db/resetOnce.js';
-import { removeAddedSinceOnce } from './db/removeAddedSince.js';
+import { removeAddedSinceOnce, clearAttendanceDayOnce } from './db/removeAddedSince.js';
 import { createMailer } from './mail/mailer.js';
 import { startDailyBackups } from './db/backup.js';
 import { dirname, join } from 'node:path';
@@ -17,6 +17,8 @@ if (reset) console.log(`  Database cleared once: ${reset.rows} rows removed, bac
 // A one-time clean-up: remove what was added since a given moment (see removeAddedSince.js).
 const cleanup = removeAddedSinceOnce(db, { dbPath: config.dbPath, production: process.env.NODE_ENV === 'production' });
 if (cleanup) console.log(`  Clean-up once: removed ${JSON.stringify(cleanup.removed)}, backup at ${cleanup.backup}`);
+const cleared = clearAttendanceDayOnce(db, { dbPath: config.dbPath, production: process.env.NODE_ENV === 'production' });
+if (cleared) console.log(`  Attendance cleared once: ${cleared.removed} marks, backup at ${cleared.backup}`);
 let demo = null;
 let demoRemoved = 0;
 if (config.demoData) {

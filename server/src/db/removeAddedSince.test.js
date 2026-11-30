@@ -70,3 +70,19 @@ test('never runs outside production', () => {
   db.close();
   rmSync(dir, { recursive: true, force: true });
 });
+
+test("clears one day's attendance once, whenever it was added, and nothing else", async () => {
+  const { clearAttendanceDayOnce } = await import('./removeAddedSince.js');
+  const { dir, dbPath, db } = setUp();
+  db.prepare(`INSERT INTO attendance_events (event_id, student_id, date, status, capture_method, created_at) VALUES ('e-today', 'st-old', '2026-11-30', 'present', 'card', '2026-11-30 09:00:00')`).run();
+  const done = clearAttendanceDayOnce(db, { dbPath, production: true, clear: { id: 'd1', date: '2026-11-30' } });
+  assert.equal(done.removed, 1);
+  assert.deepEqual(ids(db, `SELECT event_id FROM attendance_events ORDER BY event_id`), ['e-new', 'e-old']);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM students').get().n, 2);
+  // A mark taken later the same day is kept: it runs once only.
+  db.prepare(`INSERT INTO attendance_events (event_id, student_id, date, status, capture_method) VALUES ('e-later', 'st-old', '2026-11-30', 'present', 'manual')`).run();
+  assert.equal(clearAttendanceDayOnce(db, { dbPath, production: true, clear: { id: 'd1', date: '2026-11-30' } }), null);
+  assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM attendance_events WHERE event_id = 'e-later'`).get().n, 1);
+  db.close();
+  rmSync(dir, { recursive: true, force: true });
+});

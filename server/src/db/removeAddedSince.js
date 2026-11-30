@@ -73,3 +73,34 @@ export function removeAddedSinceOnce(db, { dbPath, production, cleanup = CLEANUP
   writeFileSync(marker, `Removed rows added since ${since} UTC at ${new Date().toISOString()}: ${JSON.stringify(removed)}; backup at ${backup}\n`);
   return { backup, removed };
 }
+
+/**
+ * A one-time clear of every attendance mark for one day (and its register
+ * corrections, via the cascade), whenever it was added. Used to give the demo
+ * a clean "today". Backed up first; a marker stops it running again.
+ */
+export const CLEAR_DAY = { id: '2026-11-30-clear-today-attendance', date: '2026-11-30' };
+
+/**
+ * @param {import('better-sqlite3').Database} db
+ * @param {{ dbPath: string, production: boolean, clear?: {id: string, date: string} }} opts
+ * @returns {{ backup: string, removed: number } | null}
+ */
+export function clearAttendanceDayOnce(db, { dbPath, production, clear = CLEAR_DAY }) {
+  if (!production || !clear?.id || !dbPath || dbPath === ':memory:') return null;
+  const dir = dirname(dbPath);
+  const marker = join(dir, `.cleanup-${clear.id}`);
+  if (existsSync(marker)) return null;
+
+  mkdirSync(join(dir, 'backups'), { recursive: true });
+  const backup = join(dir, 'backups', `before-cleanup-${clear.id}.db`);
+  if (!existsSync(backup)) db.prepare('VACUUM INTO ?').run(backup);
+
+  db.pragma('foreign_keys = ON');
+  const removed = db.transaction(() => {
+    db.prepare('DELETE FROM attendance_overrides WHERE date = ?').run(clear.date);
+    return db.prepare('DELETE FROM attendance_events WHERE date = ?').run(clear.date).changes;
+  })();
+  writeFileSync(marker, `Cleared ${removed} attendance marks for ${clear.date} at ${new Date().toISOString()}; backup at ${backup}\n`);
+  return { backup, removed };
+}
