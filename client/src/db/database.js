@@ -336,6 +336,37 @@ export async function addAttendanceBatch(events) {
  * @param {object[]} records  rows from GET /api/gate/classes/:id/attendance
  * @returns {Promise<{added: string[], updated: string[], replaced: {studentId, localStatus, serverStatus, captureMethod, createdAt}[]}>}
  */
+/**
+ * Drop this device's marks for a class that the server no longer has
+ * (deleted there, e.g. by a clean-up), for one day or a run of days. Only
+ * marks already sent are dropped; anything still waiting to upload is kept so
+ * no unsent work is lost.
+ *
+ * @param {string} classGroupId
+ * @param {string | {from: string, to?: string}} dates one YYYY-MM-DD day, or from..to (to defaults to the far future)
+ * @param {Iterable<string>} serverEventIds the event ids the server returned for that class and those days
+ * @returns {Promise<string[]>} the student ids whose mark was dropped
+ */
+export async function dropMarksGoneFromServer(classGroupId, dates, serverEventIds) {
+  const from = typeof dates === 'string' ? dates : dates.from;
+  const to = typeof dates === 'string' ? dates : (dates.to ?? '9999-12-31');
+  const onServer = new Set(serverEventIds);
+  const inClass = new Set((await db.students.where('classGroupId').equals(classGroupId).toArray()).map((s) => s.studentId));
+  const removed = [];
+  await db.transaction('rw', db.attendanceEvents, db.syncQueue, async () => {
+    const local = await db.attendanceEvents.where('date').between(from, to, true, true).toArray();
+    for (const ev of local) {
+      if (!inClass.has(ev.studentId) || !ev.syncedAt || onServer.has(ev.eventId)) continue;
+      const queued = await db.syncQueue.where('eventId').equals(ev.eventId).first();
+      if (queued && (queued.status === 'pending' || queued.status === 'failed')) continue;
+      await db.attendanceEvents.delete(ev.id);
+      if (queued) await db.syncQueue.delete(queued.id);
+      removed.push(ev.studentId);
+    }
+  });
+  return removed;
+}
+
 export async function applyGateRecords(records, { now = new Date() } = {}) {
   const syncedAt = now.toISOString();
   const added = [];

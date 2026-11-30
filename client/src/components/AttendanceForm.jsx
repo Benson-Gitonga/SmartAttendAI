@@ -107,7 +107,7 @@ export default function AttendanceForm({ classGroupId, initialDate = null, initi
       const outcome = await pullGateAttendance(classGroupId, { date });
       setGate(outcome);
       if (outcome.replaced.length > 0) setConflicts(outcome.replaced);
-      if (outcome.added.length || outcome.updated.length || outcome.replaced.length) {
+      if (outcome.added.length || outcome.updated.length || outcome.replaced.length || outcome.removed?.length) {
         await readLocal();
         onRecordsChanged?.();
       }

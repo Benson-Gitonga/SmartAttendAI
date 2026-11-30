@@ -46,6 +46,24 @@ describe('pullGateAttendance', () => {
     expect(await countPendingSync()).toBe(0);
   });
 
+  it('drops a sent mark the server no longer has, but keeps one still waiting to upload', async () => {
+    await db.students.bulkAdd([
+      { studentId: 'stu-1', classGroupId: 'class-1', fullName: 'Amina' },
+      { studentId: 'stu-2', classGroupId: 'class-1', fullName: 'Brian' },
+    ]);
+    const gone = scan('stu-1', '33333333-3333-4333-8333-333333333333');
+    await db.attendanceEvents.add({ ...gone, syncedAt: `${DATE}T05:11:00Z` });
+    const unsent = { ...scan('stu-2', '44444444-4444-4444-8444-444444444444'), captureMethod: 'manual', syncedAt: null };
+    await db.attendanceEvents.add(unsent);
+    await db.syncQueue.add({ eventId: unsent.eventId, status: 'pending', createdAt: `${DATE}T05:12:00Z`, attemptCount: 0 });
+
+    const fetchImpl = fetchReturning({ gate: { lastScanAt: null }, records: [] });
+    const out = await pullGateAttendance('class-1', { date: DATE, fetchImpl });
+
+    expect(out.removed).toEqual(['stu-1']);
+    expect((await db.attendanceEvents.toArray()).map((e) => e.studentId)).toEqual(['stu-2']);
+  });
+
   it("reports 'no-scans' when the gate has not scanned anyone today", async () => {
     const fetchImpl = fetchReturning({ gate: { lastScanAt: '2026-08-26T05:00:00Z' }, records: [] });
     const out = await pullGateAttendance('class-1', { date: DATE, fetchImpl });

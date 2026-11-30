@@ -5,7 +5,7 @@
  */
 
 import { authHeaders } from '../auth/session';
-import { applyAssignedClasses, applyServerAttendance } from '../db/database';
+import { applyAssignedClasses, applyServerAttendance, dropMarksGoneFromServer } from '../db/database';
 
 /**
  * @returns {Promise<{status: 'ok'|'offline'|'unauthorized'|'error', classes?: number, removed?: number}>}
@@ -40,9 +40,11 @@ export async function syncClassAttendance(classGroupId, { fetchImpl = globalThis
   try {
     const res = await fetchImpl(`/api/teacher/classes/${encodeURIComponent(classGroupId)}/attendance`, { headers: await authHeaders() });
     if (!res.ok) return 0;
-    const { records = [] } = await res.json();
+    const { records = [], since = null } = await res.json();
     const { added, updated } = await applyServerAttendance(records);
-    return added + updated;
+    // Marks deleted on the server in that period leave this phone too.
+    const removed = since ? await dropMarksGoneFromServer(classGroupId, { from: since }, records.map((r) => r.eventId)) : [];
+    return added + updated + removed.length;
   } catch {
     return 0;
   }

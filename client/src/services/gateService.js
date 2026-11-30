@@ -16,7 +16,7 @@
  * Teacher marks still go up the other way through services/syncService.js.
  */
 
-import { applyGateRecords, todayISO, GATE_CAPTURE_METHODS } from '../db/database';
+import { applyGateRecords, dropMarksGoneFromServer, todayISO, GATE_CAPTURE_METHODS } from '../db/database';
 import { authHeaders } from '../auth/session';
 
 /** Same-origin endpoint on the Tier 2 Express server (Vite proxies /api in dev). */
@@ -51,7 +51,7 @@ export async function pullGateAttendance(classGroupId, {
   fetchImpl = globalThis.fetch,
   timeoutMs = GATE_TIMEOUT_MS,
 } = {}) {
-  const empty = { lastScanAt: null, scannedCount: 0, added: [], updated: [], replaced: [] };
+  const empty = { lastScanAt: null, scannedCount: 0, added: [], updated: [], replaced: [], removed: [] };
   if (typeof fetchImpl !== 'function') return { status: 'unreachable', ...empty };
 
   const controller = typeof AbortController === 'function' ? new AbortController() : null;
@@ -73,6 +73,8 @@ export async function pullGateAttendance(classGroupId, {
   if (!body || !Array.isArray(body.records)) return { status: 'unreachable', ...empty };
 
   const merged = await applyGateRecords(body.records);
+  // Marks the server no longer has (deleted there) leave this device too.
+  const removed = await dropMarksGoneFromServer(classGroupId, date, body.records.map((r) => r.eventId));
   const lastScanAt = body.gate?.lastScanAt ?? null;
   const scannedToday = lastScanAt != null && todayISO(new Date(lastScanAt)) === date;
 
@@ -81,5 +83,6 @@ export async function pullGateAttendance(classGroupId, {
     lastScanAt,
     scannedCount: body.records.filter((r) => GATE_CAPTURE_METHODS.includes(r.captureMethod)).length,
     ...merged,
+    removed,
   };
 }
