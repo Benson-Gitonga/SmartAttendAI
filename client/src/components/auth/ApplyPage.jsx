@@ -6,7 +6,7 @@ import { COUNTIES_AZ } from '../../lib/counties';
 import AuthLayout, { Field, Alert, PasswordInput } from './AuthLayout';
 import ApplySteps from './ApplySteps';
 import { MailIcon } from '../icons';
-import { PUBLIC_PAGES } from './publicRoute';
+import { PUBLIC_PAGES, leavePublicLink } from './publicRoute';
 
 // Same rules as the server's application schema (schemas/schoolRegistration.schema.js).
 const KENYAN_PHONE = /^(\+254|0)[17]\d{8}$/;
@@ -100,8 +100,9 @@ export default function ApplyPage({ invite = null, code = null, onChangeCode }) 
     if (invite) {
       try {
         const application = toApplication(app);
-        // Signs in on success, and the app replaces this page.
+        // Signs in on success; leaving the invite's address lets the app replace this page.
         await registerSchoolWithCode(code, { ...application, applicant: { ...application.applicant, password: app.password } });
+        leavePublicLink();
       } catch (err) {
         setError(err.message ?? 'Could not set up the school');
         if (err.field === 'email') setProblems({ email: invite.email ? 'Use the email this invite was sent to.' : 'This email already has an account.' });

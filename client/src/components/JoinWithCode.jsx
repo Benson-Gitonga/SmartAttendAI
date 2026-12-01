@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import { lookupSetupCode } from '../auth/session';
 import AuthLayout, { Field, PasswordInput, Alert } from './auth/AuthLayout';
-import { PUBLIC_PAGES } from './auth/publicRoute';
+import { PUBLIC_PAGES, leavePublicLink } from './auth/publicRoute';
 import GoogleSignInButton from './auth/GoogleSignInButton';
 import ApplyPage from './auth/ApplyPage';
 import { features } from '../lib/features';
@@ -123,6 +123,7 @@ function StaffSetup({ invite, code, back }) {
     setBusy(true);
     try {
       await joinWithCode(code, password);
+      leavePublicLink();
     } catch (err) {
       setError(err.message ?? 'Could not finish setting up your account.');
       setBusy(false);
@@ -159,6 +160,7 @@ function StaffSetup({ invite, code, back }) {
             email={invite.email}
             disabled={busy}
             action={(credential) => setUpWithGoogle({ code }, credential)}
+            onSignedIn={leavePublicLink}
           />
         )}
       </form>

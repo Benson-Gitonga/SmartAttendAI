@@ -381,9 +381,10 @@ function AuthGate() {
 
   if (status === AUTH_STATUS.LOADING) return <div className="centered">Loading SmartAttend…</div>;
   if (status === AUTH_STATUS.SIGNED_OUT) return <LoginScreen />;
-  // A link from an email (confirm, set up, reset) opens its page even on a
-  // device where someone is signed in.
-  if (publicRoute.page === 'verify' || publicRoute.page === 'setPassword') return <LoginScreen />;
+  // A link from an email (confirm, set up, reset) or an invite code link opens
+  // its page even on a device where someone is signed in: a new tab starts
+  // from the last sign-in here, often the system admin who made the invite.
+  if (publicRoute.page === 'verify' || publicRoute.page === 'setPassword' || publicRoute.page === 'join') return <LoginScreen />;
   // System admins have no school to check, and no PIN.
   if (user?.role === 'system_admin') return <SystemAdminOverview />;
 

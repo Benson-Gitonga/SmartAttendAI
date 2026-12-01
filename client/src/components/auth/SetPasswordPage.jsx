@@ -3,7 +3,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { lookupEmailLink } from '../../auth/session';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import AuthLayout, { Field, PasswordInput, Alert } from './AuthLayout';
-import { PUBLIC_PAGES } from './publicRoute';
+import { PUBLIC_PAGES, leavePublicLink } from './publicRoute';
 import GoogleSignInButton from './GoogleSignInButton';
 import { features } from '../../lib/features';
 
@@ -33,10 +33,7 @@ export default function SetPasswordPage({ token }) {
   }, [token]);
 
   // Signed in: leave the link's address so a refresh does not reuse it.
-  function leaveLink() {
-    window.history.replaceState(null, '', '#/');
-    window.dispatchEvent(new HashChangeEvent('hashchange'));
-  }
+  const leaveLink = leavePublicLink;
 
   async function submit(e) {
     e.preventDefault();

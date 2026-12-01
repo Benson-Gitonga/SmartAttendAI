@@ -33,6 +33,15 @@ export function readPublicRoute(hash = typeof window !== 'undefined' ? window.lo
   return { page, param };
 }
 
+/**
+ * After signing in from a link (set-password, invite code), move off the
+ * link's address, so the app shows and a refresh does not reuse the link.
+ */
+export function leavePublicLink() {
+  window.history.replaceState(null, '', '#/');
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
+}
+
 /** The current signed-out page; follows back/forward and link clicks. */
 export function usePublicRoute() {
   const [route, setRoute] = useState(() => readPublicRoute());
