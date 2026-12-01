@@ -31,7 +31,7 @@ export function applyTheme(choice = getTheme()) {
   if (choice === 'system') root.removeAttribute('data-theme');
   else root.setAttribute('data-theme', choice);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', resolvedTheme(choice) === 'dark' ? '#1e1f22' : '#f6f7f9');
+  if (meta) meta.setAttribute('content', resolvedTheme(choice) === 'dark' ? '#0e1b1e' : '#f4f7f7');
 }
 
 export function setTheme(choice) {

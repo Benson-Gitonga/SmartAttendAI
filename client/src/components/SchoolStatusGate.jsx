@@ -5,9 +5,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { getMyAccount } from '../services/accountService';
 import { showToast } from '../lib/toast';
-import {
-  CapIcon, SyncIcon, LogOutIcon, CheckCircleIcon, XCircleIcon, ClockIcon, PowerIcon, MapPinIcon, BuildingIcon,
-} from './icons';
+import { SyncIcon, LogOutIcon, CheckCircleIcon, XCircleIcon, ClockIcon, PowerIcon, MapPinIcon, BuildingIcon, BrandMark } from './icons';
 
 // While a school is not active, check again this often so its staff are let
 // in soon after the system admin approves or enables it.
@@ -174,7 +172,7 @@ export default function SchoolStatusGate({ children }) {
     <div className="ap">
       <header className="ap-header">
         <div className="sa-brand">
-          <span className="sa-brand__logo"><CapIcon size={18} /></span>
+          <span className="sa-brand__logo"><BrandMark size={22} /></span>
           <span className="sa-brand__name">SmartAttend</span>
         </div>
         <button type="button" className="sa-btn sa-btn--ghost sa-btn--sm" onClick={() => setConfirmSignOut(true)}>

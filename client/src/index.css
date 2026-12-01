@@ -12,50 +12,55 @@
 .idsheet {
   color-scheme: light;
 
-  --canvas:      #f6f7f9;
+  --canvas:      #f4f7f7;
   --surface:     #ffffff;
-  --surface-2:   #f9fafb;
-  --surface-3:   #f1f3f5;
+  --surface-2:   #f8fafa;
+  --surface-3:   #eef3f3;
   --glass:       rgba(255, 255, 255, 0.8);
   --glass-strong:rgba(255, 255, 255, 0.95);
-  --line:        #e5e7eb;
-  --line-soft:   #eef0f2;
-  --line-strong: #d1d5db;
-  --ink:         #111827;
-  --ink-soft:    #374151;
-  --ink-muted:   #6b7280;
-  --ink-faint:   #9ca3af;
+  --line:        #dfe7e8;
+  --line-soft:   #ebf0f1;
+  --line-strong: #c9d5d7;
+  --ink:         #0f2328;
+  --ink-soft:    #33484d;
+  --ink-muted:   #5f7378;
+  --ink-faint:   #93a4a8;
   --on-accent:   #ffffff;
 
-  --accent:        #3366cc;
-  --accent-strong: #2a56ad;
-  --accent-ink:    #2a56ad;
-  --accent-bg:     #eef3fb;
-  --accent-line:   #bccbea;
-  --accent-2:      #3366cc;
+  /* Angaza Center brand teals: #054f5f deep, #057583 main, #338f9d mid */
+  --brand-deep:    #054f5f;
+  --brand:         #057583;
+  --brand-mid:     #338f9d;
+
+  --accent:        #057583;
+  --accent-strong: #054f5f;
+  --accent-ink:    #05606f;
+  --accent-bg:     #e7f2f3;
+  --accent-line:   #b3d4d8;
+  --accent-2:      #338f9d;
 
   --ok:     #16a34a; --ok-strong:     #15803d; --ok-ink:     #15803d; --ok-bg:     #ecfdf3; --ok-line:     #bbe5cb;
   --warn:   #d97706; --warn-strong:   #b45309; --warn-ink:   #92400e; --warn-bg:   #fffbeb; --warn-line:   #fcd9a0;
   --danger: #dc2626; --danger-strong: #b91c1c; --danger-ink: #b91c1c; --danger-bg: #fef2f2; --danger-line: #f5c2c2;
 
-  --glow:      0 0 0 1px rgba(51, 102, 204, 0.10), 0 8px 24px -8px rgba(51, 102, 204, 0.3);
-  --shadow:    0 1px 2px rgba(17, 24, 39, 0.04), 0 4px 14px -6px rgba(17, 24, 39, 0.08);
-  --shadow-lg: 0 18px 48px -12px rgba(17, 24, 39, 0.22);
+  --glow:      0 0 0 1px rgba(5, 117, 131, 0.10), 0 8px 24px -8px rgba(5, 117, 131, 0.3);
+  --shadow:    0 1px 2px rgba(15, 35, 40, 0.04), 0 4px 14px -6px rgba(15, 35, 40, 0.08);
+  --shadow-lg: 0 18px 48px -12px rgba(15, 35, 40, 0.22);
   --backdrop:
-    radial-gradient(1100px 520px at 100% -10%, rgba(43, 91, 255, 0.10), transparent 60%),
-    radial-gradient(900px 480px at -10% 110%, rgba(0, 179, 214, 0.08), transparent 60%);
+    radial-gradient(1100px 520px at 100% -10%, rgba(5, 117, 131, 0.08), transparent 60%),
+    radial-gradient(900px 480px at -10% 110%, rgba(51, 143, 157, 0.07), transparent 60%);
   --grid-line: transparent;
 }
 
 /* Dark values live in one place; the two selectors below both pull them in. */
 [data-theme="dark"] {
   color-scheme: dark;
-  --canvas: #1e1f22; --surface: #26272b; --surface-2: #2c2d32; --surface-3: #34363b;
-  --glass: rgba(38, 39, 43, 0.78); --glass-strong: rgba(38, 39, 43, 0.94);
-  --line: #393b41; --line-soft: #303237; --line-strong: #4a4d54;
-  --ink: #ebebed; --ink-soft: #c0c2c7; --ink-muted: #989ba2; --ink-faint: #6b6e75;
-  --accent: #5585d6; --accent-strong: #6f9ae2; --accent-ink: #a3bfec;
-  --accent-bg: rgba(74, 127, 214, 0.14); --accent-line: rgba(106, 150, 224, 0.36); --accent-2: #5585d6;
+  --canvas: #0e1b1e; --surface: #142529; --surface-2: #182b30; --surface-3: #1e3439;
+  --glass: rgba(20, 37, 41, 0.78); --glass-strong: rgba(20, 37, 41, 0.94);
+  --line: #263f45; --line-soft: #1f363b; --line-strong: #335259;
+  --ink: #e6eeef; --ink-soft: #b9c9cc; --ink-muted: #8aa1a5; --ink-faint: #5f7a7f;
+  --accent: #1f8a97; --accent-strong: #2a9dab; --accent-ink: #8fd3db;
+  --accent-bg: rgba(47, 154, 168, 0.15); --accent-line: rgba(79, 179, 191, 0.38); --accent-2: #338f9d;
   --ok: #2ea56a; --ok-strong: #40b97c; --ok-ink: #63c992; --ok-bg: rgba(46, 165, 106, 0.13); --ok-line: rgba(46, 165, 106, 0.34);
   --warn: #d49a2e; --warn-strong: #e2ae4c; --warn-ink: #e4b45a; --warn-bg: rgba(212, 154, 46, 0.13); --warn-line: rgba(212, 154, 46, 0.34);
   --danger: #d9534f; --danger-strong: #e4706c; --danger-ink: #ee8f8b; --danger-bg: rgba(217, 83, 79, 0.14); --danger-line: rgba(217, 83, 79, 0.36);
@@ -69,12 +74,12 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --canvas: #1e1f22; --surface: #26272b; --surface-2: #2c2d32; --surface-3: #34363b;
-    --glass: rgba(38, 39, 43, 0.78); --glass-strong: rgba(38, 39, 43, 0.94);
-    --line: #393b41; --line-soft: #303237; --line-strong: #4a4d54;
-    --ink: #ebebed; --ink-soft: #c0c2c7; --ink-muted: #989ba2; --ink-faint: #6b6e75;
-    --accent: #5585d6; --accent-strong: #6f9ae2; --accent-ink: #a3bfec;
-    --accent-bg: rgba(74, 127, 214, 0.14); --accent-line: rgba(106, 150, 224, 0.36); --accent-2: #5585d6;
+    --canvas: #0e1b1e; --surface: #142529; --surface-2: #182b30; --surface-3: #1e3439;
+    --glass: rgba(20, 37, 41, 0.78); --glass-strong: rgba(20, 37, 41, 0.94);
+    --line: #263f45; --line-soft: #1f363b; --line-strong: #335259;
+    --ink: #e6eeef; --ink-soft: #b9c9cc; --ink-muted: #8aa1a5; --ink-faint: #5f7a7f;
+    --accent: #1f8a97; --accent-strong: #2a9dab; --accent-ink: #8fd3db;
+    --accent-bg: rgba(47, 154, 168, 0.15); --accent-line: rgba(79, 179, 191, 0.38); --accent-2: #338f9d;
     --ok: #2ea56a; --ok-strong: #40b97c; --ok-ink: #63c992; --ok-bg: rgba(46, 165, 106, 0.13); --ok-line: rgba(46, 165, 106, 0.34);
     --warn: #d49a2e; --warn-strong: #e2ae4c; --warn-ink: #e4b45a; --warn-bg: rgba(212, 154, 46, 0.13); --warn-line: rgba(212, 154, 46, 0.34);
     --danger: #d9534f; --danger-strong: #e4706c; --danger-ink: #ee8f8b; --danger-bg: rgba(217, 83, 79, 0.14); --danger-line: rgba(217, 83, 79, 0.36);
@@ -687,7 +692,7 @@ select.field__input { font-family: inherit; font-size: 16px; color: var(--ink); 
     max-width: 560px;
     min-height: 100vh;
     padding: 40px 48px;
-    background: linear-gradient(160deg, #1d4ed8, #1e3a8a);
+    background: linear-gradient(160deg, #057583, #054f5f);
     color: #fff;
   }
   .auth__main { padding: 48px; }
@@ -841,7 +846,7 @@ select.field__input { font-family: inherit; font-size: 16px; color: var(--ink); 
   color: var(--ink);
   cursor: pointer;
 }
-.reason-select:focus { outline: none; border-color: var(--indigo-600); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); }
+.reason-select:focus { outline: none; border-color: var(--indigo-600); box-shadow: 0 0 0 3px rgba(5, 117, 131, 0.15); }
 
 /* gate status and gate-override notes above the register */
 .gate-banner, .conflict-note { display: flex; align-items: center; gap: 12px; }
@@ -973,7 +978,7 @@ select.field__input { font-family: inherit; font-size: 16px; color: var(--ink); 
 .date-input input:focus {
   outline: none;
   border-color: var(--indigo-600);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  box-shadow: 0 0 0 3px rgba(5, 117, 131, 0.15);
 }
 
 .date-input input {
@@ -1136,7 +1141,7 @@ button.student-cell:hover .student-cell__name { color: var(--indigo-600); text-d
   outline: none;
 }
 .ratechart__col:hover,
-.ratechart__col:focus-visible { background: rgba(37, 99, 235, 0.05); }
+.ratechart__col:focus-visible { background: rgba(5, 117, 131, 0.05); }
 .ratechart__bar {
   width: min(60%, 34px);
   background: var(--slate-700);
@@ -1584,7 +1589,7 @@ button.student-cell:hover .student-cell__name { color: var(--indigo-600); text-d
 .account-row__google {
   display: block; margin-top: 10px;
   --pub-line: #d0d4d9; --pub-line-soft: #e3e5e8; --pub-ink: #1f2328; --pub-ink-2: var(--ink-soft); --pub-ink-3: var(--line-strong);
-  --pub-blue: #0b5cd5; --pub-blue-hover: #0a4fb8; --pub-red: #c62828;
+  --pub-blue: var(--accent); --pub-blue-hover: var(--accent-strong); --pub-red: #c62828;
 }
 
 
@@ -1747,7 +1752,7 @@ div.followup-badge {
   border: 1px solid var(--line);
   border-radius: 14px;
 }
-.ad-total--hero { grid-column: 1 / -1; background: linear-gradient(135deg, #1e3a8a, #2563eb); color: #fff; border: none; }
+.ad-total--hero { grid-column: 1 / -1; background: linear-gradient(135deg, #054f5f, #057583); color: #fff; border: none; }
 .ad-total__value { font-size: 26px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .ad-total__value small { font-size: 16px; font-weight: 700; opacity: 0.7; }
 .ad-total__label { font-size: 12.5px; color: var(--ink-muted); }
@@ -2082,7 +2087,7 @@ div.followup-badge {
 .sa {
   min-height: 100%;
   background:
-    radial-gradient(1200px 400px at 85% -120px, rgba(37, 99, 235, 0.08), transparent 70%),
+    radial-gradient(1200px 400px at 85% -120px, rgba(5, 117, 131, 0.08), transparent 70%),
     var(--sa-bg);
 }
 
@@ -2115,8 +2120,7 @@ div.followup-badge {
   display: inline-flex; align-items: center; justify-content: center;
   border-radius: 10px;
   color: var(--on-accent);
-  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+  background: var(--brand-deep);
 }
 .sa-brand__name { font-weight: 800; font-size: 16px; letter-spacing: -0.02em; }
 .sa-brand__tag {
@@ -2572,7 +2576,7 @@ div.followup-badge {
   display: flex;
   flex-direction: column;
   background:
-    radial-gradient(900px 360px at 50% -140px, rgba(37, 99, 235, 0.10), transparent 70%),
+    radial-gradient(900px 360px at 50% -140px, rgba(5, 117, 131, 0.10), transparent 70%),
     var(--sa-bg);
 }
 .ap-header {
@@ -2945,7 +2949,7 @@ div.followup-badge {
   position: sticky; top: 0; z-index: 20;
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   height: 48px; padding: 0 20px;
-  background: #1f2937; color: #e5e7eb;
+  background: var(--brand-deep); color: #e6eeef;
 }
 .sys-top__brand { font-weight: 600; font-size: 15px; color: #fff; }
 .sys-top__product {
@@ -3184,7 +3188,7 @@ div.followup-badge {
   font: inherit; font-size: 15px; color: var(--pub-ink);
 }
 select.pub-input { padding-right: 8px; }
-.pub-input:focus { outline: none; border-color: var(--pub-blue); box-shadow: 0 0 0 3px rgba(51, 102, 204, 0.15); }
+.pub-input:focus { outline: none; border-color: var(--pub-blue); box-shadow: 0 0 0 3px rgba(5, 117, 131, 0.15); }
 .pub-input:disabled { background: var(--surface-2); }
 /* The invite code box on #/join: big, spaced, easy to read back. */
 .pub-input--code { font-size: 20px; font-weight: 600; letter-spacing: .18em; text-align: center; font-variant-numeric: tabular-nums; }
@@ -3936,7 +3940,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
     background: var(--bp-bg);
     border-right: 1px solid var(--bp-line-soft);
   }
-  .pub-hero__brand { display: flex; align-items: center; gap: 12px; font-family: var(--font-display); font-size: 17px; font-weight: 700; letter-spacing: -0.01em; color: var(--bp-ink); }
+  .pub-hero__brand { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; font-family: var(--font-display); font-size: 17px; font-weight: 700; letter-spacing: -0.01em; color: var(--bp-ink); }
   .pub-hero__logo { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; }
   .pub-hero__body { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 32px 0; }
   .pub-hero__eyebrow { margin: 0 0 12px; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--bp-accent-ink); }
@@ -4063,7 +4067,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
 .ad-total--hero { background: var(--accent); }
 
 /* brand marks: flat tile */
-.side-nav__logo, .topbar__logo, .sys-top__brand::before, .pub-brand::before { background: var(--accent); }
+.side-nav__logo, .topbar__logo, .sys-top__brand::before, .pub-brand::before { background: var(--brand-deep); }
 
 /* focus: a clean ring, no blur */
 .field__input:focus, .pub-input:focus, .sys-input:focus, .sys-select:focus, .sa-field__input:focus,
@@ -4175,15 +4179,22 @@ button.mcal__day:hover { border-color: var(--accent); transform: translateY(-1px
 .modal .mini-list { margin: 0; }
 .modal .risk-note__summary { margin-top: 14px; }
 
-/* brand mark: charcoal tile with a white check, same as the browser-tab icon */
-.side-nav__logo, .topbar__logo, .pub-hero__logo {
-  background: #1f2937; color: #fff;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+/* brand mark: the Angaza Center "A" in white on a deep teal tile, same as
+   the browser-tab icon */
+.side-nav__logo, .topbar__logo {
+  background: var(--brand-deep); color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
+.brand-mark { display: block; width: 80%; height: auto; }
 .sys-top__brand::before, .pub-brand::before {
-  background: #1f2937 url("/favicon.svg") center / cover no-repeat;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+  background: var(--brand-deep) url("/brand/angaza-mark-white.png") center / 76% auto no-repeat;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
+/* full Angaza Center logo on the sign-in brand panel */
+.pub-hero__logo-img { display: block; width: 128px; height: auto; }
+.pub-hero__product { font-family: var(--font-display); font-size: 17px; font-weight: 700; letter-spacing: -0.01em; color: var(--bp-ink); }
+.side-nav__brand-text { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+.side-nav__brand-by { font-size: 11.5px; font-weight: 500; color: var(--ink-muted); letter-spacing: 0; }
 
 
 /* ================================================== school application === */
@@ -4343,32 +4354,26 @@ html { background: transparent; }
 /* The brand panels beside the sign-in and school application forms: a soft,
    muted grey-blue in light mode (calmer than white, not bright), and a dark
    slate in dark mode. */
-:root, [data-theme="light"] {
-  --bp-bg: #e9eef3; --bp-ink: #1f2937; --bp-ink-2: #4b5563; --bp-ink-3: #6b7280;
-  --bp-line: rgba(31, 41, 55, 0.14); --bp-line-soft: rgba(31, 41, 55, 0.08); --bp-fill: rgba(255, 255, 255, 0.55);
-  --bp-accent: #3366cc; --bp-accent-ink: #2a56ad; --bp-accent-soft: rgba(51, 102, 204, 0.12); --bp-ok: #16a34a;
+/* Angaza Center deep teal with white text in both themes, as on the
+   Angaza Center brochure. */
+:root, [data-theme="light"], [data-theme="dark"] {
+  --bp-bg: #054f5f; --bp-ink: #ffffff; --bp-ink-2: rgba(255, 255, 255, 0.84); --bp-ink-3: rgba(255, 255, 255, 0.66);
+  --bp-line: rgba(255, 255, 255, 0.2); --bp-line-soft: rgba(255, 255, 255, 0.12); --bp-fill: rgba(255, 255, 255, 0.06);
+  --bp-accent: #8fd3db; --bp-accent-ink: #bfe6ea; --bp-accent-soft: rgba(255, 255, 255, 0.12); --bp-ok: #7fd6a4;
 }
-[data-theme="dark"] {
-  --bp-bg: #262a30; --bp-ink: #ebebed; --bp-ink-2: #c0c2c7; --bp-ink-3: #989ba2;
-  --bp-line: rgba(255, 255, 255, 0.12); --bp-line-soft: rgba(255, 255, 255, 0.07); --bp-fill: rgba(255, 255, 255, 0.04);
-  --bp-accent: #5585d6; --bp-accent-ink: #a3bfec; --bp-accent-soft: rgba(85, 133, 214, 0.2); --bp-ok: #2ea56a;
-}
+[data-theme="dark"] { --bp-bg: #0a3d48; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bp-bg: #262a30; --bp-ink: #ebebed; --bp-ink-2: #c0c2c7; --bp-ink-3: #989ba2;
-    --bp-line: rgba(255, 255, 255, 0.12); --bp-line-soft: rgba(255, 255, 255, 0.07); --bp-fill: rgba(255, 255, 255, 0.04);
-    --bp-accent: #5585d6; --bp-accent-ink: #a3bfec; --bp-accent-soft: rgba(85, 133, 214, 0.2); --bp-ok: #2ea56a;
-  }
+  :root:not([data-theme="light"]) { --bp-bg: #0a3d48; }
 }
 
 /* Signed-out pages (sign-in, school application, set password): a soft
    grey-blue page in light mode instead of plain white; cards and inputs stay
    white so the form reads clearly. */
-[data-theme="light"] .pub { --pub-bg: #eef1f5; }
-[data-theme="light"] .pub--split .pub-side { background: #f4f6f9; }
+[data-theme="light"] .pub { --pub-bg: #eef3f3; }
+[data-theme="light"] .pub--split .pub-side { background: #f6f9f9; }
 @media (prefers-color-scheme: light) {
-  :root:not([data-theme]) .pub { --pub-bg: #eef1f5; }
-  :root:not([data-theme]) .pub--split .pub-side { background: #f4f6f9; }
+  :root:not([data-theme]) .pub { --pub-bg: #eef3f3; }
+  :root:not([data-theme]) .pub--split .pub-side { background: #f6f9f9; }
 }
 
 /* ======================================================= phone polish === */

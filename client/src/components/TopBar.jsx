@@ -1,5 +1,5 @@
 import ThemeToggle from './ThemeToggle';
-import { ChevronDownIcon, ChevronRightIcon, ChevronLeftIcon, UserIcon, BrandCheckIcon, SyncIcon } from './icons';
+import { ChevronDownIcon, ChevronRightIcon, ChevronLeftIcon, UserIcon, BrandMark, SyncIcon } from './icons';
 
 /**
  * Screen header with a breadcrumb, e.g. "Form 3 B > At-risk Students > Kevin".
@@ -18,7 +18,7 @@ export default function TopBar({ crumbs = [], online, pending = 0, onAccount }) 
   return (
     <header className="topbar">
       <nav className={`topbar__crumbs${parent ? ' topbar__crumbs--deep' : ''}`} aria-label="Breadcrumb">
-        <span className="topbar__logo" aria-hidden="true"><BrandCheckIcon size={22} /></span>
+        <span className="topbar__logo" aria-hidden="true"><BrandMark size={22} /></span>
 
         {parent && (
           <button type="button" className="topbar__up" onClick={parent.onClick} aria-label={`Back to ${parent.label}`}>

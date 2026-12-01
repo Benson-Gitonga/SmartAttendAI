@@ -1,26 +1,26 @@
 /* Landing page (lp-*). Nothing here touches the app's styles. It is always
    light, whatever theme the app is set to: white page and cards, dark grey
-   text and one calm blue for buttons and labels. */
+   text and Angaza Center's teal for buttons and labels. */
 
 .lp {
   --lp-bg: #ffffff;
-  --lp-bg-tint: #f6f7f9;
+  --lp-bg-tint: #f4f7f7;
   --lp-surface: #ffffff;
-  --lp-surface-2: #f9fafb;
-  --lp-ink: #111827;
-  --lp-ink-2: #374151;
-  --lp-ink-3: #6b7280;
+  --lp-surface-2: #f8fafa;
+  --lp-ink: #0f2328;
+  --lp-ink-2: #33484d;
+  --lp-ink-3: #5f7378;
   --lp-line: rgba(17, 24, 39, .10);
   --lp-line-soft: rgba(17, 24, 39, .06);
   --lp-line-strong: rgba(17, 24, 39, .18);
   --lp-glass: rgba(255, 255, 255, .85);
   --lp-glass-strong: rgba(255, 255, 255, .96);
-  --lp-brand: #3366cc;
-  --lp-brand-2: #2a56ad;
-  --lp-brand-ink: #2a56ad;
-  --lp-brand-soft: rgba(51, 102, 204, .08);
-  --lp-brand-line: rgba(51, 102, 204, .25);
-  --lp-navy: #1f2937;
+  --lp-brand: #057583;
+  --lp-brand-2: #054f5f;
+  --lp-brand-ink: #05606f;
+  --lp-brand-soft: rgba(5, 117, 131, .08);
+  --lp-brand-line: rgba(5, 117, 131, .25);
+  --lp-navy: #054f5f;
   --lp-ok: #16a34a;
   --lp-warn: #b45309;
   --lp-mint: rgba(21, 128, 61, .09);
@@ -107,6 +107,11 @@
 .lp-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--lp-ink); text-decoration: none; font-weight: 700; font-size: 18px; letter-spacing: -.02em; }
 .lp-brand--word { font-weight: 800; font-size: 19px; letter-spacing: -.035em; gap: 0; }
 .lp-brand--word span { color: var(--lp-brand); }
+/* Angaza Center mark on a deep teal tile, then the product name */
+.lp-brand__tile { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--lp-navy); margin-right: 10px; flex: none; }
+.lp-brand__tile img { width: 80%; height: auto; display: block; }
+.lp-footer__logo { display: block; width: 96px; height: auto; }
+
 .lp-nav__links { display: flex; gap: 2px; margin: 0 auto; }
 .lp-nav__link {
   position: relative; border: 0; background: none; padding: 8px 14px; border-radius: 999px;
@@ -171,6 +176,31 @@
 
 /* hero visual */
 .lp-hero__visual { position: relative; padding: 48px 28px 56px 56px; }
+/* real photo of Angaza students as the hero image, status chips on its edges */
+.lp-hero__photo {
+  display: block; width: 100%; height: 540px;
+  object-fit: cover; object-position: center 35%; border-radius: 28px;
+  border: 1px solid var(--lp-line);
+}
+.lp-hero__visual > .lp-float { z-index: 2; }
+@media (max-width: 1080px) { .lp-hero__photo { height: 440px; } }
+@media (max-width: 560px) { .lp-hero__photo { height: 340px; border-radius: 22px; } }
+
+/* Angaza Center section: copy beside a 2x2 photo mosaic */
+.lp-angaza__grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 56px; align-items: center; }
+.lp-angaza__logo { display: block; width: 104px; height: auto; margin-bottom: 20px; }
+.lp-angaza__copy .lp-h2 { text-align: left; margin-bottom: 14px; }
+.lp-angaza__copy p { color: var(--lp-ink-2); font-size: 17px; max-width: 520px; }
+.lp-angaza__copy p + p { margin-top: 12px; }
+.lp-angaza__copy .lp-btn { margin-top: 24px; }
+.lp-angaza__photos { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 210px; gap: 14px; }
+.lp-angaza__photos img { width: 100%; height: 100%; object-fit: cover; border-radius: 18px; border: 1px solid var(--lp-line); display: block; }
+.lp-angaza__photos img:first-child { grid-row: span 2; }
+.lp-angaza__photos img:last-child { grid-column: span 2; object-position: center 60%; }
+@media (max-width: 900px) {
+  .lp-angaza__grid { grid-template-columns: 1fr; gap: 32px; }
+  .lp-angaza__photos { grid-auto-rows: 150px; }
+}
 .lp-mock {
   position: relative; background: var(--lp-surface); border: 1px solid var(--lp-line); border-radius: 26px;
   padding: 22px; box-shadow: var(--lp-shadow-lg);
@@ -205,34 +235,6 @@
 .lp-tag__dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .lp-tag--soft { background: var(--lp-brand-soft); color: var(--lp-brand-ink); }
 .lp-tag--synced { background: var(--lp-mint); color: var(--lp-mint-ink); }
-
-/* Two register cards stacked like a fanned deck (RegisterStack). Both sit in
-   one grid cell; the one behind peeks out top-left. Hovering the stack fans
-   them apart; the card behind comes forward on hover (or tap on phones). */
-.lp-stack { position: relative; display: grid; }
-.lp-stack__card {
-  grid-area: 1 / 1; cursor: pointer; user-select: none;
-  transition: transform .65s cubic-bezier(.2, .8, .2, 1), box-shadow .45s ease, filter .45s ease, opacity .45s ease;
-  will-change: transform;
-}
-.lp-stack__card.is-front { z-index: 2; transform: translate(16px, 20px) rotate(2deg); }
-.lp-stack__card.is-back {
-  z-index: 1; transform: translate(-30px, -22px) rotate(-5deg) scale(.95);
-  filter: saturate(.85) brightness(.985); box-shadow: var(--lp-shadow);
-}
-.lp-stack:hover .lp-stack__card.is-front {
-  transform: translate(34px, 30px) rotate(3.5deg);
-  box-shadow: var(--lp-shadow-lg);
-}
-.lp-stack:hover .lp-stack__card.is-back { transform: translate(-56px, -36px) rotate(-8deg) scale(.95); filter: none; }
-/* Rows slide in a touch each time a card comes to the front. */
-.lp-stack__card.is-front .lp-mock__list li { animation: lp-row .5s cubic-bezier(.2, .8, .2, 1) both; }
-.lp-stack__card.is-front .lp-mock__list li:nth-child(2) { animation-delay: .04s; }
-.lp-stack__card.is-front .lp-mock__list li:nth-child(3) { animation-delay: .08s; }
-.lp-stack__card.is-front .lp-mock__list li:nth-child(4) { animation-delay: .12s; }
-.lp-stack__card.is-front .lp-mock__list li:nth-child(5) { animation-delay: .16s; }
-.lp-stack__card .lp-mock__bar span { transition: width .8s cubic-bezier(.2, .8, .2, 1); }
-@keyframes lp-row { from { opacity: .4; transform: translateX(10px); } to { opacity: 1; transform: none; } }
 
 .lp-float {
   position: absolute; display: flex; align-items: center; gap: 12px; padding: 12px 16px 12px 12px;
@@ -389,8 +391,6 @@
   .lp-hero__visual { padding: 28px 0 56px; }
   .lp-mock { padding: 18px; }
   .lp-hero__visual { padding: 40px 14px 64px 22px; }
-  .lp-stack__card.is-front, .lp-stack:hover .lp-stack__card.is-front { transform: translate(8px, 12px) rotate(1.5deg); }
-  .lp-stack__card.is-back, .lp-stack:hover .lp-stack__card.is-back { transform: translate(-14px, -20px) rotate(-4deg) scale(.95); }
   .lp-float--scan { right: 0; top: -4px; }
   .lp-features, .lp-steps, .lp-roles { grid-template-columns: 1fr; }
   .lp-section { padding: 72px 0; }
@@ -403,8 +403,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .lp-float, .lp-nav__inner, .lp-enter > *, .lp-enter--late, .lp-enter--late .lp-float { animation: none; }
-  .lp-btn, .lp-card, .lp-nav, .lp-nav__inner, .lp-stack__card { transition: none; }
-  .lp-stack__card .lp-mock__list li { animation: none; }
+  .lp-btn, .lp-card, .lp-nav, .lp-nav__inner { transition: none; }
   .lp-reveal { opacity: 1; transform: none; transition: none; }
 }
 

@@ -269,9 +269,11 @@ export const InfoIcon = (p) => (
   </Svg>
 );
 
-/** The SmartAttend mark: a check. Same shape as public/favicon.svg. */
-export const BrandCheckIcon = ({ size = 16, ...rest }) => (
-  <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" focusable="false" {...rest}>
-    <path d="M19 33.5 27 41.5 45.5 23" fill="none" stroke="currentColor" strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
+/**
+ * The Angaza Center "A" mark, white. It sits on a deep teal tile (the tile is
+ * the parent's background), same as the browser-tab icon. Built by
+ * scripts/gen_icons.py from the Angaza Center logo.
+ */
+export const BrandMark = ({ size = 16, className = 'brand-mark', ...rest }) => (
+  <img src="/brand/angaza-mark-white.png" width={size} alt="" aria-hidden="true" draggable="false" className={className} {...rest} />
 );

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PUBLIC_PAGES } from '../auth/publicRoute';
 import { useInstallPrompt } from '../../lib/installPrompt';
 import './landing.css';
@@ -63,35 +63,6 @@ const FAQS = [
   {
     q: 'Who can see our school’s records?',
     a: 'Only staff accounts created for your school. The school admin decides who joins, and every correction to a record is logged with a reason.',
-  },
-];
-
-const REGISTERS = [
-  {
-    id: 'form3b',
-    title: 'Form 3 B',
-    marked: 32, total: 40, offline: true,
-    foot: '18 records saved on this phone, will send when online',
-    students: [
-      { name: 'Amina Wanjiru', adm: '3B/001', status: 'present' },
-      { name: 'Brian Kamau', adm: '3B/002', status: 'present' },
-      { name: 'Daniel Mutua', adm: '3B/003', status: 'absent' },
-      { name: 'Faith Achieng', adm: '3B/004', status: 'present' },
-      { name: 'Grace Muthoni', adm: '3B/005', status: 'absent' },
-    ],
-  },
-  {
-    id: 'form2a',
-    title: 'Form 2 A',
-    marked: 38, total: 38, offline: false,
-    foot: 'Register sent to the school office at 7:52 am',
-    students: [
-      { name: 'Joseph Njoroge', adm: '2A/011', status: 'present' },
-      { name: 'Mercy Atieno', adm: '2A/012', status: 'present' },
-      { name: 'Peter Kiprono', adm: '2A/013', status: 'present' },
-      { name: 'Ruth Nyambura', adm: '2A/014', status: 'absent' },
-      { name: 'Samuel Ochieng', adm: '2A/015', status: 'present' },
-    ],
   },
 ];
 
@@ -209,6 +180,7 @@ export default function LandingPage() {
             aria-label="SmartAttend, back to top"
             onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
           >
+            <span className="lp-brand__tile" aria-hidden="true"><img src="/brand/angaza-mark-white.png" alt="" /></span>
             Smart<span>Attend</span>
           </a>
           <nav className="lp-nav__links" aria-label="Page sections">
@@ -254,7 +226,7 @@ export default function LandingPage() {
             </div>
 
             <div className="lp-hero__visual lp-enter lp-enter--late" aria-hidden="true">
-              <RegisterStack />
+              <img className="lp-hero__photo" src="/landing/kitambo-tablets.jpg" alt="Students at Kitambo Mixed Secondary School learning on tablets" />
 
               <div className="lp-float lp-float--risk">
                 <div className="lp-float__icon lp-float__icon--amber"><Icon name="pulse" /></div>
@@ -283,6 +255,32 @@ export default function LandingPage() {
             <Fact i={2} value="4 weeks" label="of warning before chronic absence sets in" />
             <Fact i={3} value="1 school" label="per account, so your data stays yours" />
           </div>
+          </div>
+        </section>
+
+        {/* Angaza Center: real photos from Angaza member schools */}
+        <section className="lp-section lp-angaza" id="angaza">
+          <div className="lp-wrap lp-angaza__grid">
+            <div className="lp-angaza__copy lp-reveal">
+              <img className="lp-angaza__logo" src="/brand/angaza-logo-teal.png" alt="Angaza Center" />
+              <h2 className="lp-h2">Built for Angaza Center schools</h2>
+              <p>
+                Angaza Center is a nonprofit working to improve the economic and social circumstances of young
+                girls and boys in rural African high schools, through technology access and digital literacy.
+              </p>
+              <p>
+                SmartAttend helps its member schools make sure every one of those students is in class to learn.
+              </p>
+              <a className="lp-btn lp-btn--soft" href="https://www.angazacenter.org/" target="_blank" rel="noopener noreferrer">
+                About Angaza Center <Arrow />
+              </a>
+            </div>
+            <div className="lp-angaza__photos lp-reveal lp-reveal--right" style={delay(1, 120)}>
+              <img src="/landing/students-laptops-girls.jpg" alt="Students working on laptops in a school computer lab" loading="lazy" />
+              <img src="/landing/students-laptops-boys.jpg" alt="Two students in school uniform working on laptops" loading="lazy" />
+              <img src="/landing/students-computer-lab.jpg" alt="A full class of students at laptops in a computer lab" loading="lazy" />
+              <img src="/landing/angaza-lab-room.jpg" alt="An Angaza Center computer lab with laptops and green chairs" loading="lazy" />
+            </div>
           </div>
         </section>
 
@@ -424,7 +422,7 @@ export default function LandingPage() {
 
       <footer className="lp-footer">
         <div className="lp-wrap lp-footer__inner">
-          <a className="lp-brand lp-brand--word" href="/">Smart<span>Attend</span></a>
+          <a href="/" aria-label="SmartAttend home"><img className="lp-footer__logo" src="/brand/angaza-logo-teal.png" alt="Angaza Center" /></a>
           <p>School attendance that works offline.</p>
           <nav className="lp-footer__links" aria-label="Account">
             <a href={PUBLIC_PAGES.signin}>Sign in</a>
@@ -433,7 +431,7 @@ export default function LandingPage() {
           </nav>
         </div>
         <div className="lp-wrap lp-footer__base">
-          <span>© {new Date().getFullYear()} SmartAttend</span>
+          <span>© {new Date().getFullYear()} Angaza Center · SmartAttend</span>
           <InstallLink />
         </div>
       </footer>
@@ -478,73 +476,6 @@ function NavLink({ to, active, children }) {
     >
       {children}
     </button>
-  );
-}
-
-/**
- * Two register cards stacked like a fanned deck. Hovering fans them apart;
- * hovering or tapping the card behind brings it to the front.
- */
-function RegisterStack() {
-  const [front, setFront] = useState(REGISTERS[0].id);
-  // A card that comes forward slides out from under the pointer, leaving it
-  // over the other card; ignore hovers until the swap has settled.
-  const settledAt = useRef(0);
-  const bringForward = (id, at, { fromHover = false } = {}) => {
-    if (id === front) return;
-    if (fromHover && at < settledAt.current) return;
-    settledAt.current = at + 750;
-    setFront(id);
-  };
-  return (
-    <div className="lp-stack">
-      {REGISTERS.map((r) => {
-        const isFront = r.id === front;
-        return (
-          <div
-            key={r.id}
-            className={`lp-mock lp-stack__card ${isFront ? 'is-front' : 'is-back'}`}
-            onMouseEnter={(e) => { if (window.matchMedia?.('(hover: hover)').matches) bringForward(r.id, e.timeStamp, { fromHover: true }); }}
-            onClick={(e) => bringForward(r.id, e.timeStamp)}
-          >
-            <RegisterCard register={r} />
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-function RegisterCard({ register: r }) {
-  const done = r.marked === r.total;
-  return (
-    <>
-      <div className="lp-mock__head">
-        <div>
-          <div className="lp-mock__eyebrow">{done ? 'Register complete' : 'Take attendance'}</div>
-          <div className="lp-mock__title">{r.title}</div>
-        </div>
-        {r.offline
-          ? <span className="lp-tag lp-tag--offline"><span className="lp-tag__dot" />Offline</span>
-          : <span className="lp-tag lp-tag--synced"><span className="lp-tag__dot" />Synced</span>}
-      </div>
-      <div className="lp-mock__progress">
-        <div className="lp-mock__bar"><span style={{ width: `${Math.round((r.marked / r.total) * 100)}%` }} /></div>
-        <span>{r.marked} of {r.total} marked</span>
-      </div>
-      <ul className="lp-mock__list">
-        {r.students.map((s) => (
-          <li key={s.adm}>
-            <span className="lp-avatar">{s.name.split(' ').map((p) => p[0]).join('')}</span>
-            <span className="lp-mock__name">{s.name}<small>{s.adm}</small></span>
-            <span className={`lp-status lp-status--${s.status}`}>{s.status}</span>
-          </li>
-        ))}
-      </ul>
-      <div className="lp-mock__foot">
-        <Icon name="cloud" /> {r.foot}
-      </div>
-    </>
   );
 }
 

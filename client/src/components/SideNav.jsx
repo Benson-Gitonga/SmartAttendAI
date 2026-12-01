@@ -1,6 +1,6 @@
 import { navItems } from './BottomNav';
 import Avatar from './Avatar';
-import { ChevronDownIcon, BrandCheckIcon } from './icons';
+import { ChevronDownIcon, BrandMark } from './icons';
 
 const ROLE_LABEL = { admin: 'School admin', teacher: 'Teacher', system_admin: 'System admin' };
 
@@ -13,8 +13,11 @@ export default function SideNav({
   return (
     <nav className="side-nav" aria-label="Primary">
       <div className="side-nav__brand">
-        <span className="side-nav__logo"><BrandCheckIcon size={26} /></span>
-        <span>SmartAttend</span>
+        <span className="side-nav__logo"><BrandMark size={26} /></span>
+        <span className="side-nav__brand-text">
+          <span>SmartAttend</span>
+          <span className="side-nav__brand-by">Angaza Center</span>
+        </span>
       </div>
 
       {classLabel && (

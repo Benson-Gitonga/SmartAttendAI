@@ -8,7 +8,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "gen:icons": "node scripts/gen-icons.mjs",
+    "gen:icons": "python scripts/gen_icons.py",
     "test": "jest"
   },
   "dependencies": {

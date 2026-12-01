@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import ThemeToggle from '../ThemeToggle';
-import { BrandCheckIcon, RosterIcon, SyncIcon, BellIcon } from '../icons';
+import { RosterIcon, SyncIcon, BellIcon } from '../icons';
 
 const HERO_POINTS = [
   { icon: RosterIcon, title: 'Register in seconds', text: 'Tick present or absent, or scan student ID cards.' },
@@ -28,8 +28,8 @@ export default function AuthLayout({ children, wide = false, aside = null }) {
       {!wide && (
         <aside className="pub-hero">
           <div className="pub-hero__brand">
-            <span className="pub-hero__logo" aria-hidden="true"><BrandCheckIcon size={28} /></span>
-            <span>SmartAttend</span>
+            <img className="pub-hero__logo-img" src="/brand/angaza-logo-white.png" alt="Angaza Center" />
+            <span className="pub-hero__product">SmartAttend</span>
           </div>
           <div className="pub-hero__body">
             <p className="pub-hero__eyebrow">School attendance system</p>
@@ -47,7 +47,7 @@ export default function AuthLayout({ children, wide = false, aside = null }) {
               ))}
             </ul>
           </div>
-          <p className="pub-hero__foot">© {year} SmartAttend</p>
+          <p className="pub-hero__foot">© {year} Angaza Center · SmartAttend</p>
         </aside>
       )}
       <div className="pub-side">
